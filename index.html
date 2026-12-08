@@ -2,11 +2,11 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#2563eb" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="일별 가계부" />
+  <meta name="apple-mobile-web-app-title" content="일별 지출 가계부" />
   <title>일별 지출 가계부</title>
   <style>
     :root {
@@ -18,33 +18,34 @@
       --primary: #2563eb;
       --primary-hover: #1d4ed8;
       --primary-soft: #eff6ff;
-      --travel: #0ea5e9;
-      --travel-soft: #f0f9ff;
       --danger: #dc2626;
       --danger-soft: #fef2f2;
-      --success: #059669;
-      --success-soft: #ecfdf5;
+      --travel: #0d9488;
+      --travel-soft: #f0fdfa;
       --radius: 14px;
+      --shadow: 0 2px 10px rgba(17, 24, 39, 0.05);
     }
 
     * {
       box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
     }
 
     body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
       background: var(--bg);
       color: var(--text);
       line-height: 1.45;
-      padding-bottom: 48px;
+      padding: 16px 14px 48px;
     }
 
-    .app {
-      max-width: 720px;
+    .container {
+      max-width: 680px;
       margin: 0 auto;
-      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
     }
 
     .card {
@@ -52,172 +53,192 @@
       border: 1px solid var(--line);
       border-radius: var(--radius);
       padding: 16px;
-      margin-bottom: 12px;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+      box-shadow: var(--shadow);
     }
 
-    /* 상단 헤더 & 알림 */
-    .header-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-bottom: 12px;
-    }
-
-    .app-title {
+    .header-title {
       font-size: 1.2rem;
       font-weight: 800;
-      margin: 0;
-    }
-
-    .reminder-bar {
       display: flex;
       align-items: center;
       gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .alarm-box {
       background: #f9fafb;
       border: 1px solid var(--line);
       border-radius: 10px;
-      padding: 6px 10px;
-      font-size: 0.85rem;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .alarm-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
       flex-wrap: wrap;
     }
 
-    .reminder-bar label.switch-wrap {
-      display: inline-flex;
+    .alarm-label {
+      display: flex;
       align-items: center;
       gap: 6px;
       font-weight: 600;
+      font-size: 0.9rem;
       cursor: pointer;
     }
 
-    .reminder-bar input[type="time"] {
-      border: 1px solid #d1d5db;
-      border-radius: 6px;
-      padding: 3px 6px;
-      font-size: 0.85rem;
-      background: #fff;
-      color: var(--text);
+    .alarm-label input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--primary);
     }
 
-    .btn-sm {
-      border: 1px solid #d1d5db;
+    select, input[type="date"], input[type="text"], input[type="number"] {
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 9px 11px;
+      font-size: 0.92rem;
+      color: var(--text);
+      background: #fff;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    select:focus, input:focus {
+      border-color: var(--primary);
+    }
+
+    .btn {
+      border: 1px solid var(--line);
       background: #fff;
       color: var(--text);
-      border-radius: 7px;
-      padding: 4px 8px;
-      font-size: 0.78rem;
+      border-radius: 9px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
       font-weight: 600;
       cursor: pointer;
+      transition: all 0.15s;
     }
 
-    .btn-sm:hover {
+    .btn:hover {
       background: #f3f4f6;
     }
 
-    .reminder-status {
-      font-size: 0.78rem;
-      color: var(--muted);
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+      font-size: 0.96rem;
+      padding: 12px;
       width: 100%;
     }
 
-    /* 월 이동 & 월별 통계 */
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-danger-outline {
+      color: var(--danger);
+      border-color: #fecaca;
+      background: #fff;
+    }
+
+    .btn-danger-outline:hover {
+      background: var(--danger-soft);
+    }
+
+    .alarm-hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    /* 월 선택 및 요약 */
     .month-nav {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 12px;
-    }
-
-    .month-label {
-      font-size: 1.05rem;
-      font-weight: 700;
-    }
-
-    .month-btn {
-      width: 36px;
-      height: 36px;
-      border-radius: 9px;
-      border: 1px solid var(--line);
-      background: #fff;
-      font-size: 1rem;
-      font-weight: 700;
-      cursor: pointer;
-      color: var(--text);
-    }
-
-    .month-btn:hover {
-      background: #f3f4f6;
-    }
-
-    .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
       margin-bottom: 14px;
     }
 
-    @media (min-width: 540px) {
-      .stats-grid {
-        grid-template-columns: repeat(4, 1fr);
-      }
+    .month-title {
+      font-size: 1.12rem;
+      font-weight: 800;
+    }
+
+    .nav-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: #fff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
     }
 
     .stat-box {
       background: #f9fafb;
       border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 10px 12px;
+      border-radius: 11px;
+      padding: 11px 12px;
     }
 
-    .stat-box.travel-box {
+    .stat-box.travel {
       background: var(--travel-soft);
-      border-color: #bae6fd;
+      border-color: #99f6e4;
     }
 
     .stat-label {
-      font-size: 0.75rem;
+      font-size: 0.78rem;
       color: var(--muted);
-      margin-bottom: 2px;
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+
+    .stat-box.travel .stat-label,
+    .stat-box.travel .stat-value {
+      color: var(--travel);
     }
 
     .stat-value {
-      font-size: 1rem;
+      font-size: 1.08rem;
       font-weight: 800;
-      letter-spacing: -0.02em;
     }
 
-    .stat-box.travel-box .stat-value {
-      color: #0369a1;
-    }
-
-    .cat-breakdown-title {
-      font-size: 0.82rem;
+    .section-subtitle {
+      font-size: 0.88rem;
       font-weight: 700;
-      color: var(--muted);
-      margin-bottom: 8px;
+      color: #374151;
+      margin-bottom: 10px;
     }
 
-    .cat-bars {
+    .group-list {
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 9px;
     }
 
-    .cat-bar-row {
+    .group-item {
       display: grid;
-      grid-template-columns: 110px 1fr 92px;
+      grid-template-columns: 98px 1fr 82px;
       align-items: center;
       gap: 8px;
-      font-size: 0.82rem;
+      font-size: 0.86rem;
     }
 
-    .cat-bar-name {
+    .group-name {
       font-weight: 600;
       white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
     }
 
     .bar-track {
@@ -231,229 +252,181 @@
       height: 100%;
       background: var(--primary);
       border-radius: 999px;
+      width: 0%;
       transition: width 0.25s ease;
     }
 
-    .cat-bar-amt {
+    .group-amount {
       text-align: right;
-      font-weight: 600;
-      color: #374151;
+      font-weight: 700;
       font-variant-numeric: tabular-nums;
     }
 
-    /* 입력 폼 */
-    .form-title {
-      font-size: 0.95rem;
-      font-weight: 700;
-      margin: 0 0 10px 0;
+    /* 지출 입력 폼 */
+    .card-title {
+      font-size: 1.02rem;
+      font-weight: 800;
+      margin-bottom: 12px;
     }
 
     .form-grid {
       display: grid;
-      grid-template-columns: 1fr;
-      gap: 9px;
-    }
-
-    @media (min-width: 540px) {
-      .form-grid {
-        grid-template-columns: 145px 1fr;
-      }
-      .form-span-2 {
-        grid-column: 1 / -1;
-      }
-    }
-
-    .field label {
-      display: block;
-      font-size: 0.76rem;
-      font-weight: 600;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
-
-    .field input,
-    .field select {
-      width: 100%;
-      height: 40px;
-      border: 1px solid #d1d5db;
-      border-radius: 9px;
-      padding: 0 10px;
-      font-size: 0.92rem;
-      background: #fff;
-      color: var(--text);
-    }
-
-    .field input:focus,
-    .field select:focus {
-      outline: none;
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
-    }
-
-    .amount-travel-row {
-      display: flex;
-      align-items: center;
+      grid-template-columns: 1fr 1fr;
       gap: 10px;
     }
 
-    .amount-travel-row input[type="number"] {
-      flex: 1;
-    }
-
-    .travel-check-label {
-      display: inline-flex;
-      align-items: center;
+    .form-group {
+      display: flex;
+      flex-direction: column;
       gap: 5px;
-      height: 40px;
-      padding: 0 12px;
-      border: 1px solid #d1d5db;
-      border-radius: 9px;
-      background: #f9fafb;
-      font-size: 0.86rem;
+    }
+
+    .form-group.full {
+      grid-column: 1 / -1;
+    }
+
+    .form-group label {
+      font-size: 0.8rem;
       font-weight: 700;
-      cursor: pointer;
-      white-space: nowrap;
-      user-select: none;
+      color: #4b5563;
     }
 
-    .travel-check-label input {
-      width: 16px;
-      height: 16px;
-      margin: 0;
-      accent-color: var(--travel);
-      cursor: pointer;
-    }
-
-    .travel-check-label.checked {
-      background: var(--travel-soft);
-      border-color: #7dd3fc;
-      color: #0369a1;
-    }
-
-    .submit-btn {
+    .form-group input,
+    .form-group select {
       width: 100%;
-      height: 42px;
-      border: none;
-      border-radius: 10px;
-      background: var(--primary);
-      color: #fff;
-      font-size: 0.95rem;
-      font-weight: 700;
-      cursor: pointer;
+    }
+
+    .quick-amounts {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
       margin-top: 2px;
     }
 
-    .submit-btn:hover {
-      background: var(--primary-hover);
-    }
-
-    /* 목록 필터 & 일별 그룹 */
-    .list-toolbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 10px;
-    }
-
-    .filter-tabs {
-      display: inline-flex;
-      background: #f3f4f6;
-      padding: 3px;
-      border-radius: 9px;
-      gap: 2px;
-    }
-
-    .filter-tab {
-      border: none;
-      background: transparent;
-      padding: 5px 10px;
-      border-radius: 7px;
-      font-size: 0.8rem;
-      font-weight: 600;
-      color: var(--muted);
-      cursor: pointer;
-    }
-
-    .filter-tab.active {
-      background: #fff;
-      color: var(--text);
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
-    }
-
-    .btn-clear-all {
-      border: 1px solid #fecaca;
-      background: var(--danger-soft);
-      color: var(--danger);
-      border-radius: 8px;
-      padding: 5px 10px;
+    .chip-btn {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid #bfdbfe;
+      border-radius: 999px;
+      padding: 4px 10px;
       font-size: 0.78rem;
       font-weight: 700;
       cursor: pointer;
     }
 
-    .btn-clear-all:hover {
-      background: #fee2e2;
+    .chip-btn:hover {
+      background: #dbeafe;
     }
 
-    .day-group {
+    .travel-check-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #f9fafb;
       border: 1px solid var(--line);
-      border-radius: 12px;
-      margin-bottom: 10px;
-      overflow: hidden;
-      background: #fff;
+      border-radius: 9px;
+      padding: 9px 11px;
+    }
+
+    .travel-check-row label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .travel-check-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--travel);
+    }
+
+    /* 내역 필터 및 목록 */
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .filter-bar select,
+    .filter-bar input {
+      flex: 1;
+      min-width: 120px;
+      font-size: 0.85rem;
+      padding: 8px 10px;
+    }
+
+    .day-block {
+      border-top: 1px solid var(--line);
+      padding-top: 11px;
+      margin-top: 11px;
+    }
+
+    .day-block:first-child {
+      border-top: none;
+      padding-top: 0;
+      margin-top: 0;
     }
 
     .day-header {
       display: flex;
-      align-items: center;
       justify-content: space-between;
-      padding: 9px 12px;
-      background: #f9fafb;
-      border-bottom: 1px solid var(--line);
-      font-size: 0.86rem;
-    }
-
-    .day-date {
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.84rem;
       font-weight: 700;
-    }
-
-    .day-total {
-      font-weight: 800;
-      font-variant-numeric: tabular-nums;
+      color: #4b5563;
     }
 
     .expense-item {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      padding: 10px 12px;
-      border-bottom: 1px solid #f1f5f9;
+      gap: 10px;
+      padding: 9px 10px;
+      background: #f9fafb;
+      border-radius: 10px;
+      margin-bottom: 6px;
     }
 
-    .expense-item:last-child {
-      border-bottom: none;
-    }
-
-    .expense-main {
+    .expense-left {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
       min-width: 0;
-      flex: 1;
     }
 
-    .expense-cat {
+    .expense-cat-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
       font-size: 0.74rem;
       font-weight: 700;
-      color: var(--primary);
-      margin-bottom: 2px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: #e5e7eb;
+      color: #374151;
+    }
+
+    .badge.travel {
+      background: #ccfbf1;
+      color: #0f766e;
     }
 
     .expense-memo {
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       font-weight: 600;
       color: var(--text);
-      word-break: break-word;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .expense-right {
@@ -463,649 +436,635 @@
       flex-shrink: 0;
     }
 
-    .expense-amt {
-      font-size: 0.92rem;
+    .expense-amount {
+      font-size: 0.94rem;
       font-weight: 800;
       font-variant-numeric: tabular-nums;
-    }
-
-    .item-travel-toggle {
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-      padding: 3px 7px;
-      border-radius: 6px;
-      border: 1px solid #e5e7eb;
-      background: #f9fafb;
-      font-size: 0.74rem;
-      font-weight: 700;
-      color: var(--muted);
-      cursor: pointer;
-      user-select: none;
-    }
-
-    .item-travel-toggle input {
-      width: 13px;
-      height: 13px;
-      margin: 0;
-      accent-color: var(--travel);
-      cursor: pointer;
-    }
-
-    .item-travel-toggle.active {
-      background: var(--travel-soft);
-      border-color: #7dd3fc;
-      color: #0369a1;
     }
 
     .del-btn {
       border: none;
       background: transparent;
       color: #9ca3af;
-      font-size: 1rem;
-      line-height: 1;
-      padding: 4px;
+      font-size: 0.82rem;
+      font-weight: 700;
       cursor: pointer;
+      padding: 4px 6px;
       border-radius: 6px;
     }
 
     .del-btn:hover {
-      color: var(--danger);
       background: var(--danger-soft);
+      color: var(--danger);
     }
 
     .empty-state {
       text-align: center;
-      padding: 28px 12px;
       color: var(--muted);
       font-size: 0.88rem;
+      padding: 24px 0;
     }
 
-    /* 앱 내 알림 배너 */
-    .inapp-alert {
-      position: fixed;
-      left: 50%;
-      bottom: 16px;
-      transform: translateX(-50%);
-      width: calc(100% - 24px);
-      max-width: 680px;
-      background: #111827;
-      color: #fff;
-      border-radius: 12px;
-      padding: 12px 14px;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      z-index: 999;
-    }
-
-    .inapp-alert.show {
+    .backup-row {
       display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
-    .inapp-alert-text {
-      font-size: 0.86rem;
-      font-weight: 600;
+    .backup-row .btn {
+      flex: 1;
+      min-width: 110px;
+      text-align: center;
     }
 
-    .inapp-alert-close {
-      border: none;
-      background: #374151;
-      color: #fff;
-      border-radius: 7px;
-      padding: 5px 10px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      cursor: pointer;
-      flex-shrink: 0;
+    @media (max-width: 460px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+      .group-item {
+        grid-template-columns: 92px 1fr 76px;
+      }
     }
   </style>
 </head>
 <body>
-  <div class="app">
-    <!-- 상단 제목 & 매일 작성 알림 -->
-    <div class="card">
-      <div class="header-top">
-        <h1 class="app-title">📒 일별 지출 가계부</h1>
-        <div class="reminder-bar">
-          <label class="switch-wrap">
-            <input type="checkbox" id="reminderEnabled" />
+  <div class="container">
+    <!-- 상단 헤더 & 알림 -->
+    <section class="card">
+      <div class="header-title">📒 일별 지출 가계부</div>
+      <div class="alarm-box">
+        <div class="alarm-row">
+          <label class="alarm-label">
+            <input type="checkbox" id="alarmEnabled" />
             <span>매일 알림</span>
           </label>
-          <input type="time" id="reminderTime" value="21:00" />
-          <button type="button" class="btn-sm" id="testReminderBtn">알림 테스트</button>
+          <select id="alarmTime">
+            <option value="20:00">오후 8:00</option>
+            <option value="21:00" selected>오후 9:00</option>
+            <option value="22:00">오후 10:00</option>
+            <option value="23:00">오후 11:00</option>
+          </select>
+          <button type="button" class="btn" id="testAlarmBtn">알림 테스트</button>
         </div>
+        <div class="alarm-hint" id="alarmHint">매일 알림이 꺼져 있습니다. 스위치를 켜고 시간을 선택해 보세요.</div>
       </div>
-      <div class="reminder-status" id="reminderStatus">매일 지정한 시각에 가계부 작성 알림을 표시합니다.</div>
-    </div>
+    </section>
 
-    <!-- 월별 통계 -->
-    <div class="card">
+    <!-- 월간 요약 -->
+    <section class="card">
       <div class="month-nav">
-        <button type="button" class="month-btn" id="prevMonthBtn" aria-label="이전 달">&lt;</button>
-        <div class="month-label" id="monthLabel"></div>
-        <button type="button" class="month-btn" id="nextMonthBtn" aria-label="다음 달">&gt;</button>
+        <button type="button" class="nav-btn" id="prevMonthBtn">&lt;</button>
+        <div class="month-title" id="monthLabel">2026년 12월</div>
+        <button type="button" class="nav-btn" id="nextMonthBtn">&gt;</button>
       </div>
 
-      <div class="stats-grid">
+      <div class="summary-grid">
         <div class="stat-box">
           <div class="stat-label">월 총 지출</div>
-          <div class="stat-value" id="monthTotal">0원</div>
+          <div class="stat-value" id="totalSpend">0원</div>
         </div>
         <div class="stat-box">
           <div class="stat-label">일평균 지출</div>
-          <div class="stat-value" id="monthDailyAvg">0원</div>
+          <div class="stat-value" id="avgSpend">0원</div>
         </div>
         <div class="stat-box">
           <div class="stat-label">일반 지출</div>
-          <div class="stat-value" id="monthNormal">0원</div>
+          <div class="stat-value" id="normalSpend">0원</div>
         </div>
-        <div class="stat-box travel-box">
+        <div class="stat-box travel">
           <div class="stat-label">✈️ 여행 지출</div>
-          <div class="stat-value" id="monthTravel">0원</div>
+          <div class="stat-value" id="travelSpend">0원</div>
         </div>
       </div>
 
-      <div class="cat-breakdown-title">대분류별 지출</div>
-      <div class="cat-bars" id="catBars"></div>
-    </div>
+      <div class="section-subtitle">대분류별 지출</div>
+      <div class="group-list" id="groupSummaryList"></div>
+    </section>
 
     <!-- 지출 입력 -->
-    <div class="card">
-      <h2 class="form-title">지출 입력</h2>
+    <section class="card">
+      <div class="card-title">지출 입력</div>
       <form id="expenseForm" class="form-grid">
-        <div class="field">
+        <div class="form-group">
           <label for="dateInput">날짜</label>
           <input type="date" id="dateInput" required />
         </div>
-
-        <div class="field">
-          <label for="categorySelect">카테고리</label>
-          <select id="categorySelect" required></select>
+        <div class="form-group">
+          <label for="categoryInput">카테고리</label>
+          <select id="categoryInput" required></select>
         </div>
-
-        <div class="field">
-          <label for="memoInput">내역</label>
-          <input type="text" id="memoInput" placeholder="예: 점심 식사, 주유, 마트" />
+        <div class="form-group">
+          <label for="amountInput">금액 (원)</label>
+          <input type="number" id="amountInput" placeholder="예: 15000" min="1" step="1" required />
+          <div class="quick-amounts">
+            <button type="button" class="chip-btn" data-add="1000">+1천</button>
+            <button type="button" class="chip-btn" data-add="5000">+5천</button>
+            <button type="button" class="chip-btn" data-add="10000">+1만</button>
+            <button type="button" class="chip-btn" data-add="50000">+5만</button>
+          </div>
         </div>
-
-        <div class="field">
-          <label for="amountInput">금액 (원) & 여행 여부</label>
-          <div class="amount-travel-row">
-            <input type="number" id="amountInput" min="1" step="1" placeholder="금액 입력" required />
-            <label class="travel-check-label" id="travelLabel" for="travelInput">
-              <input type="checkbox" id="travelInput" />
-              <span>✈️ 여행</span>
+        <div class="form-group">
+          <label for="memoInput">내용 / 메모</label>
+          <input type="text" id="memoInput" placeholder="예: 점심 식사, 코트 구매, 미용실" />
+        </div>
+        <div class="form-group full">
+          <div class="travel-check-row">
+            <label>
+              <input type="checkbox" id="isTravelInput" />
+              <span>✈️ 여행 지출로 별도 집계 (카테고리가 여행/숙박이면 자동 체크)</span>
             </label>
           </div>
         </div>
-
-        <div class="form-span-2">
-          <button type="submit" class="submit-btn">지출 추가</button>
+        <div class="form-group full">
+          <button type="submit" class="btn btn-primary">지출 저장하기</button>
         </div>
       </form>
-    </div>
+    </section>
 
-    <!-- 일별 지출 내역 -->
-    <div class="card">
-      <div class="list-toolbar">
-        <div class="filter-tabs" role="tablist">
-          <button type="button" class="filter-tab active" data-filter="all">전체</button>
-          <button type="button" class="filter-tab" data-filter="normal">일반만</button>
-          <button type="button" class="filter-tab" data-filter="travel">✈️ 여행만</button>
-        </div>
-        <button type="button" class="btn-clear-all" id="clearAllBtn">전체 비우기</button>
+    <!-- 지출 내역 목록 -->
+    <section class="card">
+      <div class="card-title">일별 지출 내역</div>
+      <div class="filter-bar">
+        <select id="filterGroupSelect">
+          <option value="ALL">전체 대분류</option>
+        </select>
+        <input type="text" id="searchMemoInput" placeholder="메모·항목 검색..." />
       </div>
-      <div id="dailyList"></div>
-    </div>
-  </div>
+      <div id="expenseListContainer"></div>
+    </section>
 
-  <!-- 앱 내 알림 팝업 -->
-  <div class="inapp-alert" id="inappAlert" role="alert">
-    <div class="inapp-alert-text" id="inappAlertText">오늘 하루 지출 내역을 가계부에 기록할 시간입니다!</div>
-    <button type="button" class="inapp-alert-close" id="closeAlertBtn">확인</button>
+    <!-- 백업 및 관리 -->
+    <section class="card">
+      <div class="card-title">데이터 백업 및 관리</div>
+      <div class="backup-row">
+        <button type="button" class="btn" id="exportCsvBtn">CSV 내보내기</button>
+        <button type="button" class="btn" id="exportJsonBtn">백업 저장 (JSON)</button>
+        <button type="button" class="btn" id="importJsonBtn">백업 불러오기</button>
+        <input type="file" id="importFileInput" accept=".json" style="display:none" />
+      </div>
+    </section>
   </div>
 
   <script>
-    const STORAGE_KEY = 'daily_expense_book_v1';
-    const REMINDER_KEY = 'daily_expense_reminder_v1';
+    const STORAGE_KEY = "daily_expense_book_v1";
+    const ALARM_KEY = "daily_expense_alarm_v1";
 
-    const CATEGORIES = [
+    const CATEGORY_GROUPS = [
       {
-        group: '🍽️ 식비',
-        items: ['장보기/식재료', '외식/배달', '카페/간식', '식비 - 기타']
+        id: "food",
+        name: "식비",
+        icon: "🍽️",
+        items: ["장보기/식재료", "외식/배달", "카페/간식"]
       },
       {
-        group: '🏠 주거/생활',
-        items: ['생활용품', '공과금/관리비', '보험/세금', '가전/인테리어', '주거/생활 - 기타']
+        id: "living",
+        name: "주거/생활",
+        icon: "🏠",
+        items: ["관리비/공과금", "생필품/가전", "통신/구독"]
       },
       {
-        group: '🚗 교통/차량',
-        items: ['대중교통', '주유/충전', '주차/통행료/정비', '교통/차량 - 기타']
+        id: "fashion",
+        name: "패션/미용",
+        icon: "👕",
+        items: ["의류/신발", "화장품/스킨케어", "헤어/네일/피부관리", "잡화/액세서리"]
       },
       {
-        group: '💊 건강/운동',
-        items: ['병원/약국', '운동/헬스', '건강/운동 - 기타']
+        id: "transport",
+        name: "교통/차량",
+        icon: "🚗",
+        items: ["주유/충전", "대중교통/택시", "정비/세차/주차", "보험/통행료"]
       },
       {
-        group: '🎨 여가/기타',
-        items: ['문화/취미', '경조사', '여가/기타 - 기타']
+        id: "health",
+        name: "건강/운동",
+        icon: "💊",
+        items: ["병원/약국", "운동/헬스", "건강식품/영양제"]
+      },
+      {
+        id: "leisure",
+        name: "여가/문화",
+        icon: "🎨",
+        items: ["여행/숙박", "문화/취미", "모임/회식"]
+      },
+      {
+        id: "etc",
+        name: "기타",
+        icon: "📦",
+        items: ["경조사/선물", "세금/금융", "기타 지출"]
       }
     ];
 
-    let expenses = [];
-    let currentYearMonth = getTodayYearMonth();
-    let currentFilter = 'all';
-    let reminderSettings = {
-      enabled: false,
-      time: '21:00',
-      lastNotifiedDate: ''
-    };
-
-    const monthLabelEl = document.getElementById('monthLabel');
-    const prevMonthBtn = document.getElementById('prevMonthBtn');
-    const nextMonthBtn = document.getElementById('nextMonthBtn');
-    const monthTotalEl = document.getElementById('monthTotal');
-    const monthDailyAvgEl = document.getElementById('monthDailyAvg');
-    const monthNormalEl = document.getElementById('monthNormal');
-    const monthTravelEl = document.getElementById('monthTravel');
-    const catBarsEl = document.getElementById('catBars');
-
-    const expenseForm = document.getElementById('expenseForm');
-    const dateInput = document.getElementById('dateInput');
-    const categorySelect = document.getElementById('categorySelect');
-    const memoInput = document.getElementById('memoInput');
-    const amountInput = document.getElementById('amountInput');
-    const travelInput = document.getElementById('travelInput');
-    const travelLabel = document.getElementById('travelLabel');
-
-    const dailyListEl = document.getElementById('dailyList');
-    const clearAllBtn = document.getElementById('clearAllBtn');
-    const filterTabs = document.querySelectorAll('.filter-tab');
-
-    const reminderEnabledEl = document.getElementById('reminderEnabled');
-    const reminderTimeEl = document.getElementById('reminderTime');
-    const testReminderBtn = document.getElementById('testReminderBtn');
-    const reminderStatusEl = document.getElementById('reminderStatus');
-    const inappAlertEl = document.getElementById('inappAlert');
-    const inappAlertTextEl = document.getElementById('inappAlertText');
-    const closeAlertBtn = document.getElementById('closeAlertBtn');
+    function findGroupByCategory(category) {
+      for (const group of CATEGORY_GROUPS) {
+        if (group.items.includes(category)) {
+          return group;
+        }
+      }
+      return CATEGORY_GROUPS[CATEGORY_GROUPS.length - 1];
+    }
 
     function getTodayStr() {
       const now = new Date();
       const y = now.getFullYear();
-      const m = String(now.getMonth() + 1).padStart(2, '0');
-      const d = String(now.getDate()).padStart(2, '0');
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
       return `${y}-${m}-${d}`;
     }
 
-    function getTodayYearMonth() {
-      return getTodayStr().slice(0, 7);
-    }
+    let expenses = [];
+    let currentYear;
+    let currentMonth; // 1 ~ 12
 
-    function formatWon(num) {
-      return `${Number(num || 0).toLocaleString('ko-KR')}원`;
-    }
-
-    function formatDateWithWeekday(dateStr) {
-      const [y, m, d] = dateStr.split('-').map(Number);
-      const dt = new Date(y, m - 1, d);
-      const weekdays = ['일', '월', '화', '수', '목', '금', '토'];
-      return `${m}월 ${d}일 (${weekdays[dt.getDay()]})`;
-    }
-
-    function loadData() {
+    function loadExpenses() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         expenses = raw ? JSON.parse(raw) : [];
         if (!Array.isArray(expenses)) expenses = [];
-      } catch {
+      } catch (e) {
         expenses = [];
       }
-
-      try {
-        const rawRem = localStorage.getItem(REMINDER_KEY);
-        if (rawRem) {
-          reminderSettings = { ...reminderSettings, ...JSON.parse(rawRem) };
-        }
-      } catch {}
     }
 
     function saveExpenses() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(expenses));
     }
 
-    function saveReminder() {
-      localStorage.setItem(REMINDER_KEY, JSON.stringify(reminderSettings));
+    function formatWon(num) {
+      return Math.round(num).toLocaleString("ko-KR") + "원";
     }
 
-    function initCategorySelect() {
-      categorySelect.innerHTML = '';
-      CATEGORIES.forEach((cat) => {
-        const optgroup = document.createElement('optgroup');
-        optgroup.label = cat.group;
-        cat.items.forEach((item) => {
-          const opt = document.createElement('option');
-          opt.value = `${cat.group} > ${item}`;
+    function initSelectors() {
+      const categoryInput = document.getElementById("categoryInput");
+      const filterGroupSelect = document.getElementById("filterGroupSelect");
+
+      categoryInput.innerHTML = "";
+      filterGroupSelect.innerHTML = '<option value="ALL">전체 대분류</option>';
+
+      CATEGORY_GROUPS.forEach(group => {
+        const optgroup = document.createElement("optgroup");
+        optgroup.label = `${group.icon} ${group.name}`;
+        group.items.forEach(item => {
+          const opt = document.createElement("option");
+          opt.value = item;
           opt.textContent = item;
           optgroup.appendChild(opt);
         });
-        categorySelect.appendChild(optgroup);
+        categoryInput.appendChild(optgroup);
+
+        const filterOpt = document.createElement("option");
+        filterOpt.value = group.id;
+        filterOpt.textContent = `${group.icon} ${group.name}`;
+        filterGroupSelect.appendChild(filterOpt);
       });
     }
 
-    function shiftMonth(delta) {
-      const [y, m] = currentYearMonth.split('-').map(Number);
-      const dt = new Date(y, m - 1 + delta, 1);
-      const ny = dt.getFullYear();
-      const nm = String(dt.getMonth() + 1).padStart(2, '0');
-      currentYearMonth = `${ny}-${nm}`;
-      render();
-    }
+    function render() {
+      const monthKey = `${currentYear}-${String(currentMonth).padStart(2, "0")}`;
+      document.getElementById("monthLabel").textContent = `${currentYear}년 ${currentMonth}월`;
 
-    function getGroupFromCategory(fullCategory) {
-      if (!fullCategory) return '🎨 여가/기타';
-      const parts = fullCategory.split(' > ');
-      return parts[0];
-    }
+      const monthExpenses = expenses.filter(item => item.date && item.date.startsWith(monthKey));
 
-    function renderStats(monthExpenses) {
-      const [y, m] = currentYearMonth.split('-').map(Number);
-      monthLabelEl.textContent = `${y}년 ${m}월`;
-
-      const total = monthExpenses.reduce((sum, item) => sum + item.amount, 0);
-      const travelTotal = monthExpenses
-        .filter((item) => item.isTravel)
-        .reduce((sum, item) => sum + item.amount, 0);
-      const normalTotal = total - travelTotal;
-
-      const uniqueDays = new Set(monthExpenses.map((item) => item.date)).size;
-      const dailyAvg = uniqueDays > 0 ? Math.round(total / uniqueDays) : 0;
-
-      monthTotalEl.textContent = formatWon(total);
-      monthDailyAvgEl.textContent = formatWon(dailyAvg);
-      monthNormalEl.textContent = formatWon(normalTotal);
-      monthTravelEl.textContent = formatWon(travelTotal);
-
+      let total = 0;
+      let travel = 0;
       const groupTotals = {};
-      CATEGORIES.forEach((c) => {
-        groupTotals[c.group] = 0;
-      });
-      monthExpenses.forEach((item) => {
-        const grp = getGroupFromCategory(item.category);
-        groupTotals[grp] = (groupTotals[grp] || 0) + item.amount;
+      CATEGORY_GROUPS.forEach(g => (groupTotals[g.id] = 0));
+
+      monthExpenses.forEach(item => {
+        const amt = Number(item.amount) || 0;
+        total += amt;
+        if (item.isTravel || item.category === "여행/숙박") {
+          travel += amt;
+        }
+        const grp = findGroupByCategory(item.category);
+        groupTotals[grp.id] = (groupTotals[grp.id] || 0) + amt;
       });
 
-      catBarsEl.innerHTML = '';
-      CATEGORIES.forEach((c) => {
-        const amt = groupTotals[c.group] || 0;
-        const pct = total > 0 ? Math.round((amt / total) * 100) : 0;
+      const normal = total - travel;
+      const now = new Date();
+      let daysPassed = new Date(currentYear, currentMonth, 0).getDate();
+      if (now.getFullYear() === currentYear && now.getMonth() + 1 === currentMonth) {
+        daysPassed = Math.max(1, now.getDate());
+      }
+      const avg = total > 0 ? Math.round(total / daysPassed) : 0;
 
-        const row = document.createElement('div');
-        row.className = 'cat-bar-row';
+      document.getElementById("totalSpend").textContent = formatWon(total);
+      document.getElementById("avgSpend").textContent = formatWon(avg);
+      document.getElementById("normalSpend").textContent = formatWon(normal);
+      document.getElementById("travelSpend").textContent = formatWon(travel);
+
+      // 대분류별 막대 그래프 렌더링
+      const groupSummaryList = document.getElementById("groupSummaryList");
+      groupSummaryList.innerHTML = "";
+      CATEGORY_GROUPS.forEach(group => {
+        const val = groupTotals[group.id] || 0;
+        const pct = total > 0 ? Math.min(100, Math.round((val / total) * 100)) : 0;
+        const row = document.createElement("div");
+        row.className = "group-item";
         row.innerHTML = `
-          <div class="cat-bar-name">${c.group}</div>
+          <div class="group-name">${group.icon} ${group.name}</div>
           <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
-          <div class="cat-bar-amt">${formatWon(amt)}</div>
+          <div class="group-amount">${formatWon(val)}</div>
         `;
-        catBarsEl.appendChild(row);
-      });
-    }
-
-    function renderDailyList(monthExpenses) {
-      const filtered = monthExpenses.filter((item) => {
-        if (currentFilter === 'travel') return !!item.isTravel;
-        if (currentFilter === 'normal') return !item.isTravel;
-        return true;
+        groupSummaryList.appendChild(row);
       });
 
+      // 필터링 및 일별 내역 렌더링
+      const filterGroup = document.getElementById("filterGroupSelect").value;
+      const keyword = document.getElementById("searchMemoInput").value.trim().toLowerCase();
+
+      const filtered = monthExpenses
+        .filter(item => {
+          if (filterGroup !== "ALL") {
+            const grp = findGroupByCategory(item.category);
+            if (grp.id !== filterGroup) return false;
+          }
+          if (keyword) {
+            const hay = `${item.category} ${item.memo || ""}`.toLowerCase();
+            if (!hay.includes(keyword)) return false;
+          }
+          return true;
+        })
+        .sort((a, b) => (b.date.localeCompare(a.date) || (b.createdAt || 0) - (a.createdAt || 0)));
+
+      const listContainer = document.getElementById("expenseListContainer");
       if (filtered.length === 0) {
-        dailyListEl.innerHTML = '<div class="empty-state">표시할 지출 내역이 없습니다.</div>';
+        listContainer.innerHTML = '<div class="empty-state">표시할 지출 내역이 없습니다.</div>';
         return;
       }
 
-      const grouped = new Map();
-      const sorted = [...filtered].sort((a, b) => {
-        if (a.date !== b.date) return b.date.localeCompare(a.date);
-        return b.createdAt - a.createdAt;
+      const byDate = {};
+      filtered.forEach(item => {
+        if (!byDate[item.date]) byDate[item.date] = [];
+        byDate[item.date].push(item);
       });
 
-      sorted.forEach((item) => {
-        if (!grouped.has(item.date)) {
-          grouped.set(item.date, []);
-        }
-        grouped.get(item.date).push(item);
-      });
+      const weekNames = ["일", "월", "화", "수", "목", "금", "토"];
+      listContainer.innerHTML = "";
 
-      dailyListEl.innerHTML = '';
-      grouped.forEach((items, dateStr) => {
-        const daySum = items.reduce((sum, x) => sum + x.amount, 0);
+      Object.keys(byDate)
+        .sort((a, b) => b.localeCompare(a))
+        .forEach(dateStr => {
+          const items = byDate[dateStr];
+          const daySum = items.reduce((acc, cur) => acc + (Number(cur.amount) || 0), 0);
+          const dObj = new Date(dateStr + "T00:00:00");
+          const dayLabel = `${Number(dateStr.slice(5, 7))}월 ${Number(dateStr.slice(8, 10))}일 (${weekNames[dObj.getDay()]})`;
 
-        const groupEl = document.createElement('div');
-        groupEl.className = 'day-group';
+          const block = document.createElement("div");
+          block.className = "day-block";
 
-        const headerEl = document.createElement('div');
-        headerEl.className = 'day-header';
-        headerEl.innerHTML = `
-          <span class="day-date">${formatDateWithWeekday(dateStr)}</span>
-          <span class="day-total">${formatWon(daySum)}</span>
-        `;
-        groupEl.appendChild(headerEl);
+          const header = document.createElement("div");
+          header.className = "day-header";
+          header.innerHTML = `<span>${dayLabel}</span><span>${formatWon(daySum)}</span>`;
+          block.appendChild(header);
 
-        items.forEach((item) => {
-          const itemEl = document.createElement('div');
-          itemEl.className = 'expense-item';
-
-          const mainEl = document.createElement('div');
-          mainEl.className = 'expense-main';
-          mainEl.innerHTML = `
-            <div class="expense-cat">${escapeHtml(item.category)}</div>
-            <div class="expense-memo">${escapeHtml(item.memo || item.category.split(' > ')[1] || '지출')}</div>
-          `;
-
-          const rightEl = document.createElement('div');
-          rightEl.className = 'expense-right';
-
-          const amtEl = document.createElement('span');
-          amtEl.className = 'expense-amt';
-          amtEl.textContent = formatWon(item.amount);
-
-          const travelToggle = document.createElement('label');
-          travelToggle.className = `item-travel-toggle ${item.isTravel ? 'active' : ''}`;
-          const cb = document.createElement('input');
-          cb.type = 'checkbox';
-          cb.checked = !!item.isTravel;
-          cb.addEventListener('change', () => {
-            item.isTravel = cb.checked;
-            saveExpenses();
-            render();
+          items.forEach(item => {
+            const grp = findGroupByCategory(item.category);
+            const isTravel = item.isTravel || item.category === "여행/숙박";
+            const row = document.createElement("div");
+            row.className = "expense-item";
+            row.innerHTML = `
+              <div class="expense-left">
+                <div class="expense-cat-row">
+                  <span class="badge">${grp.icon} ${item.category}</span>
+                  ${isTravel ? '<span class="badge travel">✈️ 여행</span>' : ""}
+                </div>
+                <div class="expense-memo">${escapeHtml(item.memo || item.category)}</div>
+              </div>
+              <div class="expense-right">
+                <span class="expense-amount">${formatWon(item.amount)}</span>
+                <button type="button" class="del-btn" data-id="${item.id}" title="삭제">✕</button>
+              </div>
+            `;
+            block.appendChild(row);
           });
 
-          const cbText = document.createElement('span');
-          cbText.textContent = '✈️ 여행';
-
-          travelToggle.appendChild(cb);
-          travelToggle.appendChild(cbText);
-
-          const delBtn = document.createElement('button');
-          delBtn.type = 'button';
-          delBtn.className = 'del-btn';
-          delBtn.title = '삭제';
-          delBtn.textContent = '✕';
-          delBtn.addEventListener('click', () => {
-            expenses = expenses.filter((x) => x.id !== item.id);
-            saveExpenses();
-            render();
-          });
-
-          rightEl.appendChild(amtEl);
-          rightEl.appendChild(travelToggle);
-          rightEl.appendChild(delBtn);
-
-          itemEl.appendChild(mainEl);
-          itemEl.appendChild(rightEl);
-          groupEl.appendChild(itemEl);
+          listContainer.appendChild(block);
         });
-
-        dailyListEl.appendChild(groupEl);
-      });
     }
 
     function escapeHtml(str) {
       return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
-    function render() {
-      const monthExpenses = expenses.filter((item) => item.date.startsWith(currentYearMonth));
-      renderStats(monthExpenses);
-      renderDailyList(monthExpenses);
-    }
+    function setupEvents() {
+      const today = getTodayStr();
+      const dateInput = document.getElementById("dateInput");
+      dateInput.value = today;
 
-    /* 알림 기능 */
-    function updateReminderUI() {
-      reminderEnabledEl.checked = !!reminderSettings.enabled;
-      reminderTimeEl.value = reminderSettings.time || '21:00';
-      if (reminderSettings.enabled) {
-        reminderStatusEl.textContent = `매일 ${reminderSettings.time}에 가계부 작성 알림이 설정되어 있습니다. (페이지/앱이 열려 있거나 알림 권한이 허용된 상태 기준)`;
-      } else {
-        reminderStatusEl.textContent = '매일 알림이 꺼져 있습니다. 스위치를 켜고 시간을 선택해 보세요.';
-      }
-    }
+      const [y, m] = today.split("-").map(Number);
+      currentYear = y;
+      currentMonth = m;
 
-    async function triggerReminderNotification(isTest = false) {
-      const message = isTest
-        ? '🔔 [알림 테스트] 오늘 하루 지출 내역을 가계부에 기록해 보세요!'
-        : `🔔 오늘(${getTodayStr()}) 지출 내역을 가계부에 기록할 시간입니다!`;
-
-      inappAlertTextEl.textContent = message;
-      inappAlertEl.classList.add('show');
-
-      if ('Notification' in window && Notification.permission === 'granted') {
-        try {
-          new Notification('일별 지출 가계부', { body: message });
-        } catch {}
-      }
-    }
-
-    function checkScheduledReminder() {
-      if (!reminderSettings.enabled) return;
-      const now = new Date();
-      const hh = String(now.getHours()).padStart(2, '0');
-      const mm = String(now.getMinutes()).padStart(2, '0');
-      const currentHHMM = `${hh}:${mm}`;
-      const todayStr = getTodayStr();
-
-      if (currentHHMM === reminderSettings.time && reminderSettings.lastNotifiedDate !== todayStr) {
-        reminderSettings.lastNotifiedDate = todayStr;
-        saveReminder();
-        triggerReminderNotification(false);
-      }
-    }
-
-    reminderEnabledEl.addEventListener('change', async () => {
-      reminderSettings.enabled = reminderEnabledEl.checked;
-      if (reminderSettings.enabled && 'Notification' in window && Notification.permission === 'default') {
-        try {
-          await Notification.requestPermission();
-        } catch {}
-      }
-      saveReminder();
-      updateReminderUI();
-    });
-
-    reminderTimeEl.addEventListener('change', () => {
-      if (reminderTimeEl.value) {
-        reminderSettings.time = reminderTimeEl.value;
-        reminderSettings.lastNotifiedDate = '';
-        saveReminder();
-        updateReminderUI();
-      }
-    });
-
-    testReminderBtn.addEventListener('click', async () => {
-      if ('Notification' in window && Notification.permission === 'default') {
-        try {
-          await Notification.requestPermission();
-        } catch {}
-      }
-      triggerReminderNotification(true);
-    });
-
-    closeAlertBtn.addEventListener('click', () => {
-      inappAlertEl.classList.remove('show');
-    });
-
-    /* 폼 & 버튼 이벤트 */
-    travelInput.addEventListener('change', () => {
-      travelLabel.classList.toggle('checked', travelInput.checked);
-    });
-
-    expenseForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const dateVal = dateInput.value;
-      const categoryVal = categorySelect.value;
-      const memoVal = memoInput.value.trim();
-      const amountVal = Number(amountInput.value);
-      const isTravelVal = travelInput.checked;
-
-      if (!dateVal || !categoryVal || !amountVal || amountVal <= 0) return;
-
-      expenses.push({
-        id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-        date: dateVal,
-        category: categoryVal,
-        memo: memoVal,
-        amount: amountVal,
-        isTravel: isTravelVal,
-        createdAt: Date.now()
-      });
-
-      saveExpenses();
-      currentYearMonth = dateVal.slice(0, 7);
-
-      memoInput.value = '';
-      amountInput.value = '';
-      travelInput.checked = false;
-      travelLabel.classList.remove('checked');
-      memoInput.focus();
-
-      render();
-    });
-
-    prevMonthBtn.addEventListener('click', () => shiftMonth(-1));
-    nextMonthBtn.addEventListener('click', () => shiftMonth(1));
-
-    filterTabs.forEach((tab) => {
-      tab.addEventListener('click', () => {
-        filterTabs.forEach((t) => t.classList.remove('active'));
-        tab.classList.add('active');
-        currentFilter = tab.dataset.filter;
+      document.getElementById("prevMonthBtn").addEventListener("click", () => {
+        currentMonth -= 1;
+        if (currentMonth < 1) {
+          currentMonth = 12;
+          currentYear -= 1;
+        }
         render();
       });
-    });
 
-    clearAllBtn.addEventListener('click', () => {
-      if (expenses.length === 0) return;
-      if (confirm('저장된 모든 지출 내역을 삭제할까요?')) {
-        expenses = [];
+      document.getElementById("nextMonthBtn").addEventListener("click", () => {
+        currentMonth += 1;
+        if (currentMonth > 12) {
+          currentMonth = 1;
+          currentYear += 1;
+        }
+        render();
+      });
+
+      document.getElementById("categoryInput").addEventListener("change", e => {
+        document.getElementById("isTravelInput").checked = e.target.value === "여행/숙박";
+      });
+
+      document.querySelectorAll(".chip-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const addVal = Number(btn.dataset.add) || 0;
+          const amountInput = document.getElementById("amountInput");
+          const cur = Number(amountInput.value) || 0;
+          amountInput.value = cur + addVal;
+        });
+      });
+
+      document.getElementById("expenseForm").addEventListener("submit", e => {
+        e.preventDefault();
+        const date = document.getElementById("dateInput").value;
+        const category = document.getElementById("categoryInput").value;
+        const amount = Number(document.getElementById("amountInput").value);
+        const memo = document.getElementById("memoInput").value.trim();
+        const isTravel = document.getElementById("isTravelInput").checked || category === "여행/숙박";
+
+        if (!date || !category || !amount || amount <= 0) return;
+
+        expenses.push({
+          id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+          date,
+          category,
+          amount,
+          memo,
+          isTravel,
+          createdAt: Date.now()
+        });
+
         saveExpenses();
-        render();
-      }
-    });
 
-    /* 초기화 */
-    loadData();
-    initCategorySelect();
-    dateInput.value = getTodayStr();
-    updateReminderUI();
+        const [ny, nm] = date.split("-").map(Number);
+        currentYear = ny;
+        currentMonth = nm;
+
+        document.getElementById("amountInput").value = "";
+        document.getElementById("memoInput").value = "";
+        if (category !== "여행/숙박") {
+          document.getElementById("isTravelInput").checked = false;
+        }
+
+        render();
+      });
+
+      document.getElementById("expenseListContainer").addEventListener("click", e => {
+        const delBtn = e.target.closest(".del-btn");
+        if (!delBtn) return;
+        const id = delBtn.dataset.id;
+        if (confirm("이 지출 내역을 삭제할까요?")) {
+          expenses = expenses.filter(item => item.id !== id);
+          saveExpenses();
+          render();
+        }
+      });
+
+      document.getElementById("filterGroupSelect").addEventListener("change", render);
+      document.getElementById("searchMemoInput").addEventListener("input", render);
+
+      // CSV 내보내기
+      document.getElementById("exportCsvBtn").addEventListener("click", () => {
+        const header = ["날짜", "대분류", "카테고리", "금액", "메모", "여행여부"];
+        const rows = expenses
+          .slice()
+          .sort((a, b) => a.date.localeCompare(b.date))
+          .map(item => {
+            const grp = findGroupByCategory(item.category);
+            return [
+              item.date,
+              grp.name,
+              item.category,
+              item.amount,
+              `"${String(item.memo || "").replace(/"/g, '""')}"`,
+              item.isTravel ? "Y" : "N"
+            ].join(",");
+          });
+        const csv = "\uFEFF" + [header.join(","), ...rows].join("\n");
+        downloadFile(csv, `가계부_내역_${getTodayStr()}.csv`, "text/csv;charset=utf-8;");
+      });
+
+      // JSON 백업
+      document.getElementById("exportJsonBtn").addEventListener("click", () => {
+        const json = JSON.stringify(expenses, null, 2);
+        downloadFile(json, `가계부_백업_${getTodayStr()}.json`, "application/json");
+      });
+
+      // JSON 복원
+      const importFileInput = document.getElementById("importFileInput");
+      document.getElementById("importJsonBtn").addEventListener("click", () => {
+        importFileInput.click();
+      });
+
+      importFileInput.addEventListener("change", e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (!Array.isArray(parsed)) throw new Error("형식 오류");
+            if (confirm(`총 ${parsed.length}건의 내역을 불러올까요? (기존 내역과 합쳐집니다)`)) {
+              const existingIds = new Set(expenses.map(x => x.id));
+              parsed.forEach(item => {
+                if (item && item.date && item.amount && !existingIds.has(item.id)) {
+                  expenses.push(item);
+                }
+              });
+              saveExpenses();
+              render();
+              alert("백업 데이터를 불러왔습니다.");
+            }
+          } catch (err) {
+            alert("올바른 가계부 백업(JSON) 파일이 아닙니다.");
+          }
+          importFileInput.value = "";
+        };
+        reader.readAsText(file);
+      });
+
+      // 알림 설정
+      const alarmEnabled = document.getElementById("alarmEnabled");
+      const alarmTime = document.getElementById("alarmTime");
+      const alarmHint = document.getElementById("alarmHint");
+
+      try {
+        const savedAlarm = JSON.parse(localStorage.getItem(ALARM_KEY) || "{}");
+        if (savedAlarm.enabled) alarmEnabled.checked = true;
+        if (savedAlarm.time) alarmTime.value = savedAlarm.time;
+      } catch (e) {}
+
+      function updateAlarmHint() {
+        localStorage.setItem(
+          ALARM_KEY,
+          JSON.stringify({ enabled: alarmEnabled.checked, time: alarmTime.value })
+        );
+        if (alarmEnabled.checked) {
+          alarmHint.textContent = `매일 ${alarmTime.options[alarmTime.selectedIndex].text}에 지출 기록 알림이 설정되어 있습니다.`;
+        } else {
+          alarmHint.textContent = "매일 알림이 꺼져 있습니다. 스위치를 켜고 시간을 선택해 보세요.";
+        }
+      }
+
+      alarmEnabled.addEventListener("change", async () => {
+        if (alarmEnabled.checked && "Notification" in window && Notification.permission === "default") {
+          await Notification.requestPermission();
+        }
+        updateAlarmHint();
+      });
+
+      alarmTime.addEventListener("change", updateAlarmHint);
+
+      document.getElementById("testAlarmBtn").addEventListener("click", async () => {
+        if ("Notification" in window) {
+          if (Notification.permission === "default") {
+            await Notification.requestPermission();
+          }
+          if (Notification.permission === "granted") {
+            new Notification("📒 일별 지출 가계부", {
+              body: "오늘 지출한 내역을 가계부에 기록해 보세요!"
+            });
+            return;
+          }
+        }
+        alert("📒 오늘 지출한 내역을 가계부에 기록해 보세요!");
+      });
+
+      updateAlarmHint();
+    }
+
+    function downloadFile(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    initSelectors();
+    loadExpenses();
+    setupEvents();
     render();
-    setInterval(checkScheduledReminder, 20000);
   </script>
 </body>
 </html>
