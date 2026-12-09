@@ -214,30 +214,34 @@
     .group-list {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 6px;
     }
 
     .group-wrapper {
       border-radius: 10px;
-      transition: background 0.15s;
+      border: 1px solid transparent;
+      transition: background 0.15s, border-color 0.15s;
     }
 
     .group-wrapper.open {
-      background: #f9fafb;
-      padding: 6px 8px 8px;
-      border: 1px solid var(--line);
+      background: #f8fafc;
+      border-color: #dbeafe;
+      padding-bottom: 6px;
     }
 
     .group-item {
       display: grid;
-      grid-template-columns: 114px 1fr 86px;
+      grid-template-columns: 116px 1fr 86px;
       align-items: center;
       gap: 8px;
       font-size: 0.86rem;
       cursor: pointer;
-      padding: 3px 2px;
-      border-radius: 8px;
+      padding: 6px 6px;
+      border-radius: 9px;
       user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      touch-action: manipulation;
     }
 
     .group-item:hover {
@@ -245,21 +249,21 @@
     }
 
     .group-name {
-      font-weight: 600;
+      font-weight: 700;
       white-space: nowrap;
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
     }
 
-    .chevron {
-      font-size: 0.7rem;
+    .arrow-icon {
+      font-size: 0.72rem;
       color: var(--muted);
-      transition: transform 0.2s;
+      width: 12px;
+      display: inline-block;
     }
 
-    .group-wrapper.open .chevron {
-      transform: rotate(90deg);
+    .group-wrapper.open .arrow-icon {
       color: var(--primary);
     }
 
@@ -284,34 +288,37 @@
       font-variant-numeric: tabular-nums;
     }
 
-    .sub-item-list {
-      margin-top: 6px;
-      padding-top: 6px;
-      border-top: 1px dashed var(--line);
+    .sub-item-panel {
+      margin: 2px 8px 2px 22px;
+      padding: 6px 10px;
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
       display: flex;
       flex-direction: column;
       gap: 5px;
+      user-select: none;
+      -webkit-user-select: none;
     }
 
     .sub-item-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.82rem;
-      color: #4b5563;
-      padding: 2px 6px 2px 18px;
+      font-size: 0.83rem;
+      color: #374151;
+      padding: 2px 0;
     }
 
-    .sub-item-name {
-      display: flex;
-      align-items: center;
-      gap: 6px;
+    .sub-item-row + .sub-item-row {
+      border-top: 1px solid #f3f4f6;
+      padding-top: 5px;
     }
 
     .sub-item-amt {
       font-weight: 700;
-      color: var(--text);
       font-variant-numeric: tabular-nums;
+      color: #111827;
     }
 
     .card-title {
@@ -532,7 +539,7 @@
         grid-template-columns: 1fr;
       }
       .group-item {
-        grid-template-columns: 108px 1fr 78px;
+        grid-template-columns: 110px 1fr 78px;
       }
     }
   </style>
@@ -585,7 +592,7 @@
         </div>
       </div>
 
-      <div class="section-subtitle">대분류별 지출 (클릭 시 세부 항목 합계)</div>
+      <div class="section-subtitle">대분류별 지출 (눌러서 펼치기/접기)</div>
       <div class="group-list" id="groupSummaryList"></div>
     </section>
 
@@ -844,15 +851,15 @@
           row.className = "group-item";
           row.dataset.groupId = group.id;
           row.innerHTML = `
-            <div class="group-name"><span class="chevron">▶</span>${group.icon} ${group.name}</div>
+            <div class="group-name"><span class="arrow-icon">${isOpen ? "▾" : "▸"}</span>${group.icon} ${group.name}</div>
             <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
             <div class="group-amount">${formatWon(val)}</div>
           `;
           wrapper.appendChild(row);
 
           if (isOpen) {
-            const subList = document.createElement("div");
-            subList.className = "sub-item-list";
+            const panel = document.createElement("div");
+            panel.className = "sub-item-panel";
 
             const allItemKeys = Array.from(
               new Set([...group.items, ...Object.keys(itemTotals[group.id] || {})])
@@ -863,13 +870,13 @@
               const subRow = document.createElement("div");
               subRow.className = "sub-item-row";
               subRow.innerHTML = `
-                <span class="sub-item-name">· ${escapeHtml(subName)}</span>
+                <span>${escapeHtml(subName)}</span>
                 <span class="sub-item-amt">${formatWon(subAmt)}</span>
               `;
-              subList.appendChild(subRow);
+              panel.appendChild(subRow);
             });
 
-            wrapper.appendChild(subList);
+            wrapper.appendChild(panel);
           }
 
           groupSummaryList.appendChild(wrapper);
@@ -970,6 +977,10 @@
         document.getElementById("groupSummaryList").addEventListener("click", e => {
           const itemEl = e.target.closest(".group-item");
           if (!itemEl) return;
+          if (window.getSelection) {
+            const sel = window.getSelection();
+            if (sel && sel.removeAllRanges) sel.removeAllRanges();
+          }
           const gid = itemEl.dataset.groupId;
           if (!gid) return;
           if (expandedGroups.has(gid)) {
