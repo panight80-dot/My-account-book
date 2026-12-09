@@ -214,20 +214,53 @@
     .group-list {
       display: flex;
       flex-direction: column;
-      gap: 9px;
+      gap: 8px;
+    }
+
+    .group-wrapper {
+      border-radius: 10px;
+      transition: background 0.15s;
+    }
+
+    .group-wrapper.open {
+      background: #f9fafb;
+      padding: 6px 8px 8px;
+      border: 1px solid var(--line);
     }
 
     .group-item {
       display: grid;
-      grid-template-columns: 98px 1fr 82px;
+      grid-template-columns: 114px 1fr 86px;
       align-items: center;
       gap: 8px;
       font-size: 0.86rem;
+      cursor: pointer;
+      padding: 3px 2px;
+      border-radius: 8px;
+      user-select: none;
+    }
+
+    .group-item:hover {
+      background: #f3f4f6;
     }
 
     .group-name {
       font-weight: 600;
       white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .chevron {
+      font-size: 0.7rem;
+      color: var(--muted);
+      transition: transform 0.2s;
+    }
+
+    .group-wrapper.open .chevron {
+      transform: rotate(90deg);
+      color: var(--primary);
     }
 
     .bar-track {
@@ -248,6 +281,36 @@
     .group-amount {
       text-align: right;
       font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sub-item-list {
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px dashed var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .sub-item-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      color: #4b5563;
+      padding: 2px 6px 2px 18px;
+    }
+
+    .sub-item-name {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sub-item-amt {
+      font-weight: 700;
+      color: var(--text);
       font-variant-numeric: tabular-nums;
     }
 
@@ -469,7 +532,7 @@
         grid-template-columns: 1fr;
       }
       .group-item {
-        grid-template-columns: 92px 1fr 76px;
+        grid-template-columns: 108px 1fr 78px;
       }
     }
   </style>
@@ -522,7 +585,7 @@
         </div>
       </div>
 
-      <div class="section-subtitle">대분류별 지출</div>
+      <div class="section-subtitle">대분류별 지출 (클릭 시 세부 항목 합계)</div>
       <div class="group-list" id="groupSummaryList"></div>
     </section>
 
@@ -655,6 +718,7 @@
       let expenses = [];
       let currentYear;
       let currentMonth;
+      const expandedGroups = new Set();
 
       function loadExpenses() {
         try {
@@ -727,7 +791,15 @@
         let total = 0;
         let travel = 0;
         const groupTotals = {};
-        CATEGORY_GROUPS.forEach(g => (groupTotals[g.id] = 0));
+        const itemTotals = {};
+
+        CATEGORY_GROUPS.forEach(g => {
+          groupTotals[g.id] = 0;
+          itemTotals[g.id] = {};
+          g.items.forEach(it => {
+            itemTotals[g.id][it] = 0;
+          });
+        });
 
         monthExpenses.forEach(item => {
           const amt = Number(item.amount) || 0;
@@ -737,6 +809,11 @@
           }
           const grp = findGroupByCategory(item.category, item.groupId);
           groupTotals[grp.id] = (groupTotals[grp.id] || 0) + amt;
+
+          if (!Object.prototype.hasOwnProperty.call(itemTotals[grp.id], item.category)) {
+            itemTotals[grp.id][item.category] = 0;
+          }
+          itemTotals[grp.id][item.category] += amt;
         });
 
         const normal = total - travel;
@@ -754,17 +831,48 @@
 
         const groupSummaryList = document.getElementById("groupSummaryList");
         groupSummaryList.innerHTML = "";
+
         CATEGORY_GROUPS.forEach(group => {
           const val = groupTotals[group.id] || 0;
           const pct = total > 0 ? Math.min(100, Math.round((val / total) * 100)) : 0;
+          const isOpen = expandedGroups.has(group.id);
+
+          const wrapper = document.createElement("div");
+          wrapper.className = `group-wrapper${isOpen ? " open" : ""}`;
+
           const row = document.createElement("div");
           row.className = "group-item";
+          row.dataset.groupId = group.id;
           row.innerHTML = `
-            <div class="group-name">${group.icon} ${group.name}</div>
+            <div class="group-name"><span class="chevron">▶</span>${group.icon} ${group.name}</div>
             <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
             <div class="group-amount">${formatWon(val)}</div>
           `;
-          groupSummaryList.appendChild(row);
+          wrapper.appendChild(row);
+
+          if (isOpen) {
+            const subList = document.createElement("div");
+            subList.className = "sub-item-list";
+
+            const allItemKeys = Array.from(
+              new Set([...group.items, ...Object.keys(itemTotals[group.id] || {})])
+            );
+
+            allItemKeys.forEach(subName => {
+              const subAmt = (itemTotals[group.id] && itemTotals[group.id][subName]) || 0;
+              const subRow = document.createElement("div");
+              subRow.className = "sub-item-row";
+              subRow.innerHTML = `
+                <span class="sub-item-name">· ${escapeHtml(subName)}</span>
+                <span class="sub-item-amt">${formatWon(subAmt)}</span>
+              `;
+              subList.appendChild(subRow);
+            });
+
+            wrapper.appendChild(subList);
+          }
+
+          groupSummaryList.appendChild(wrapper);
         });
 
         const filterGroup = document.getElementById("filterGroupSelect").value;
@@ -859,12 +967,26 @@
         currentYear = y;
         currentMonth = m;
 
+        document.getElementById("groupSummaryList").addEventListener("click", e => {
+          const itemEl = e.target.closest(".group-item");
+          if (!itemEl) return;
+          const gid = itemEl.dataset.groupId;
+          if (!gid) return;
+          if (expandedGroups.has(gid)) {
+            expandedGroups.delete(gid);
+          } else {
+            expandedGroups.add(gid);
+          }
+          render();
+        });
+
         document.getElementById("prevMonthBtn").addEventListener("click", () => {
           currentMonth -= 1;
           if (currentMonth < 1) {
             currentMonth = 12;
             currentYear -= 1;
           }
+          expandedGroups.clear();
           render();
         });
 
@@ -874,6 +996,7 @@
             currentMonth = 1;
             currentYear += 1;
           }
+          expandedGroups.clear();
           render();
         });
 
