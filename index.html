@@ -112,6 +112,7 @@
     .preview-item.dup { opacity: 0.65; background: #f9fafb; }
     .preview-controls { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .preview-controls input, .preview-controls select { padding: 6px 8px; font-size: 0.85rem; }
+    .cat-stack { display: flex; flex-direction: column; gap: 4px; min-width: 145px; }
     .progress-bar { height: 8px; background: #e5e7eb; border-radius: 999px; overflow: hidden; margin-top: 8px; }
     .progress-fill { height: 100%; width: 0%; background: var(--primary); transition: width 0.2s; }
     .ocr-raw { width: 100%; min-height: 90px; font-size: 0.8rem; margin-top: 8px; }
@@ -137,6 +138,10 @@
             <input type="file" id="ocrFiles" accept="image/*" multiple hidden />
           </label>
           <button type="button" id="btnExportJson">백업(JSON)</button>
+          <label style="padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); font-weight: 600; cursor: pointer; background:#fff;">
+            복원(JSON)
+            <input type="file" id="importJsonFile" accept="application/json" hidden />
+          </label>
         </div>
       </div>
       <div class="stats">
@@ -150,8 +155,10 @@
     <div class="card">
       <form id="expenseForm" class="grid-form">
         <input type="date" id="inpDate" required />
-        <select id="inpCat"></select>
-        <input type="text" id="inpSubcat" placeholder="소분류 (예: 마트, 카페)" />
+        <div class="cat-stack">
+          <select id="inpCat"></select>
+          <select id="inpSubcat"></select>
+        </div>
         <input type="number" id="inpAmount" placeholder="금액(원)" min="1" required />
         <input type="text" id="inpMemo" placeholder="가맹점/메모" />
         <label class="row" style="padding: 0 4px;">
@@ -207,15 +214,43 @@
 
   <script>
     const STORAGE_KEY = 'my_account_book_entries_v1';
+    const LEGACY_KEYS = [
+      'my_account_book_entries_v1',
+      'account_book_entries',
+      'expense_tracker_entries',
+      'daily_expenses_v1'
+    ];
     const CATEGORIES = ['식비', '주거/생활', '교통/차량', '건강/운동', '여가/기타'];
+    const SUBCATEGORIES = {
+      '식비': ['마트/장보기', '외식/배달', '카페/디저트', '편의점', '기타'],
+      '주거/생활': ['관리비/공과금', '통신/구독', '생활용품', '세금/보험', '기타'],
+      '교통/차량': ['주유/충전', '대중교통', '주차/통행료', '정비', '기타'],
+      '건강/운동': ['병원/약국', '운동/헬스', '기타'],
+      '여가/기타': ['쇼핑', '여행/숙박', '문화/취미', '기타']
+    };
 
     const $ = (id) => document.getElementById(id);
     const todayStr = () => new Date().toISOString().slice(0, 10);
     const fmtWon = (n) => Number(n || 0).toLocaleString('ko-KR') + '원';
 
+    function detectStorageKey() {
+      for (const k of LEGACY_KEYS) {
+        try {
+          const raw = localStorage.getItem(k);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) return k;
+          }
+        } catch {}
+      }
+      return STORAGE_KEY;
+    }
+
+    let activeStorageKey = detectStorageKey();
+
     function loadEntries() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(activeStorageKey);
         const parsed = raw ? JSON.parse(raw) : [];
         return Array.isArray(parsed) ? parsed : [];
       } catch {
@@ -223,7 +258,7 @@
       }
     }
     function saveEntries(list) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      localStorage.setItem(activeStorageKey, JSON.stringify(list));
     }
 
     function guessCategory(merchant = '') {
@@ -235,10 +270,46 @@
       return '여가/기타';
     }
 
+    function guessSubcategory(merchant = '', category = '여가/기타') {
+      const m = merchant.toLowerCase();
+      const list = SUBCATEGORIES[category] || ['기타'];
+      if (category === '식비') {
+        if (/이마트|쿠팡|프레시|마트/.test(m)) return '마트/장보기';
+        if (/배민|우아한형제들|샤브|칼국수|식당|치킨/.test(m)) return '외식/배달';
+        if (/카페|커피/.test(m)) return '카페/디저트';
+        if (/코리아세븐|편의점/.test(m)) return '편의점';
+      } else if (category === '주거/생활') {
+        if (/관리비|코웨이|통신|lg u\+|휴대폰알림|복지포탈/.test(m)) return '관리비/공과금';
+        if (/세금|지자체/.test(m)) return '세금/보험';
+        if (/다이소/.test(m)) return '생활용품';
+      } else if (category === '교통/차량') {
+        if (/주유/.test(m)) return '주유/충전';
+        if (/버스|지하철|이즐/.test(m)) return '대중교통';
+      } else if (category === '건강/운동') {
+        if (/병원|의원|약국|치과/.test(m)) return '병원/약국';
+        if (/헬스|피트니스/.test(m)) return '운동/헬스';
+      }
+      return list[0];
+    }
+
+    function populateSubcatSelect(selectEl, category, selectedValue = '') {
+      const list = SUBCATEGORIES[category] || ['기타'];
+      const val = list.includes(selectedValue) ? selectedValue : list[0];
+      selectEl.innerHTML = list.map(s => `<option value="${s}" ${s === val ? 'selected' : ''}>${s}</option>`).join('');
+      return val;
+    }
+
     function initSelectors() {
       $('inpCat').innerHTML = CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('');
+      populateSubcatSelect($('inpSubcat'), '식비');
+      $('inpCat').value = '식비';
+      $('inpCat').addEventListener('change', () => {
+        populateSubcatSelect($('inpSubcat'), $('inpCat').value);
+      });
       $('inpDate').value = todayStr();
       $('filterMonth').value = todayStr().slice(0, 7);
+      $('filterMonth').addEventListener('change', renderLedger);
+      $('filterTravel').addEventListener('change', renderLedger);
     }
 
     function renderLedger() {
@@ -251,7 +322,7 @@
         if (travelFilter === 'general' && e.travel) return false;
         if (travelFilter === 'travel' && !e.travel) return false;
         return true;
-      }).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.id || 0) - (a.id || 0));
+      }).sort((a, b) => (b.date || '').localeCompare(a.date || '') || String(b.id || '').localeCompare(String(a.id || '')));
 
       const sumAll = filtered.reduce((s, e) => s + Number(e.amount || 0), 0);
       const sumTravel = filtered.filter(e => e.travel).reduce((s, e) => s + Number(e.amount || 0), 0);
@@ -299,7 +370,7 @@
         id: Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         date: $('inpDate').value,
         category: $('inpCat').value,
-        subcat: $('inpSubcat').value.trim(),
+        subcat: $('inpSubcat').value,
         amount: Number($('inpAmount').value),
         memo: $('inpMemo').value.trim(),
         travel: $('inpTravel').checked
@@ -307,7 +378,6 @@
       saveEntries(entries);
       $('inpAmount').value = '';
       $('inpMemo').value = '';
-      $('inpSubcat').value = '';
       renderLedger();
     });
 
@@ -319,6 +389,20 @@
       a.download = `account-book-${todayStr()}.json`;
       a.click();
       URL.revokeObjectURL(url);
+    });
+
+    $('importJsonFile').addEventListener('change', async (ev) => {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        if (!Array.isArray(parsed)) throw new Error('배열 형식 아님');
+        saveEntries(parsed);
+        renderLedger();
+      } catch {
+        alert('올바른 JSON 백업 파일이 아닙니다.');
+      }
+      ev.target.value = '';
     });
 
     // --- OCR & 5개 카드사 파서 ---
@@ -342,16 +426,12 @@
       for (let i = 0; i < lines.length; i++) {
         const line = lines[i];
 
-        // 날짜 헤더 (롯데: 11월 24일 화요일, KB: 12월25일, IBK: 12월 26일 토요일)
         const headerMatch = line.match(/^(\d{1,2})\s*월\s*(\d{1,2})\s*일/);
         if (headerMatch) {
-          const mm = headerMatch[1].padStart(2, '0');
-          const dd = headerMatch[2].padStart(2, '0');
-          currentDate = `${defaultYear}-${mm}-${dd}`;
+          currentDate = `${defaultYear}-${headerMatch[1].padStart(2, '0')}-${headerMatch[2].padStart(2, '0')}`;
           continue;
         }
 
-        // 인라인 날짜 (신한: 2026.12.25, 롯데/삼성: 26.11.24)
         const fullDateMatch = line.match(/\b(20\d{2}|\d{2})[.\-/](\d{1,2})[.\-/](\d{1,2})\b/);
         let lineDate = currentDate;
         if (fullDateMatch) {
@@ -359,7 +439,6 @@
           currentDate = lineDate;
         }
 
-        // 금액 추출 (예: 25,700원 / 133,270 원)
         const amtMatch = line.match(/([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{3,})\s*원/);
         if (!amtMatch) continue;
 
@@ -371,7 +450,6 @@
 
         const isCanceled = /매입취소|취소|승인취소/.test(contextWindow);
 
-        // 가맹점명 추정: 금액 줄 앞부분 또는 직전 1~2줄 중 메타/날짜/할부 문구 제외
         let merchant = line.replace(amtMatch[0], '').replace(/전표매입|매입취소|일시불|국내일시불/g, '').trim();
         if (!merchant || merchant.length < 2) {
           for (let k = i - 1; k >= Math.max(0, i - 3); k--) {
@@ -386,17 +464,20 @@
           }
         }
 
+        const cat = guessCategory(merchant);
+        const subcat = guessSubcategory(merchant, cat);
+
         items.push({
           tempId: 'c_' + i + '_' + Math.random().toString(36).slice(2, 6),
           cardHint: hint,
           date: lineDate || `${defaultYear}-01-01`,
           amount,
           merchant: merchant || '카드이용내역',
-          category: guessCategory(merchant),
-          subcat: '',
+          category: cat,
+          subcat,
           travel: false,
           canceled: isCanceled,
-          status: 'new', // new | review | dup
+          status: 'new',
           reason: '',
           checked: false
         });
@@ -413,7 +494,6 @@
         existingCountMap.set(key, (existingCountMap.get(key) || 0) + 1);
       }
 
-      // 같은 배치 내 동일 날짜+금액 건수
       const batchCountMap = new Map();
       for (const it of items) {
         const key = `${it.date}__${Number(it.amount)}`;
@@ -429,22 +509,15 @@
         const seenIdx = (batchSeenMap.get(key) || 0) + 1;
         batchSeenMap.set(key, seenIdx);
 
-        // 1) 취소 건은 항상 체크 해제(☐)
         if (it.canceled) {
           return { ...it, status: 'cancel', reason: '취소 의심(체크 해제)', checked: false };
         }
-
-        // 2) 동일 날짜·동일 금액이 여러 건이거나 기존 건수와 겹쳐 애매하면 검토 목록(☐)
-        if ((batchCnt > 1 && exCnt > 0) || (exCnt > 0 && batchCnt > 1)) {
+        if (exCnt > 0 && batchCnt > 1) {
           return { ...it, status: 'review', reason: `검토목록(기존 ${exCnt}건 / 캡처 ${batchCnt}건)`, checked: false };
         }
-
-        // 3) 기존에 이미 동일 날짜+금액이 있으면 중복 건너뜀(☐)
         if (seenIdx <= exCnt) {
           return { ...it, status: 'dup', reason: '기존 내역 일치(건너뜀)', checked: false };
         }
-
-        // 4) 신규 누락 건만 기본 체크(☑)
         return { ...it, status: 'new', reason: '신규 누락 건', checked: true };
       });
     }
@@ -471,6 +544,7 @@
 
       $('previewList').innerHTML = parsedCandidates.map((it, idx) => {
         const badgeCls = it.status === 'new' ? 'b-new' : it.status === 'review' ? 'b-review' : it.status === 'cancel' ? 'b-cancel' : 'b-dup';
+        const subList = SUBCATEGORIES[it.category] || ['기타'];
         return `
           <div class="preview-item ${it.status}">
             <input type="checkbox" ${it.checked ? 'checked' : ''} onchange="toggleCandidate(${idx}, this.checked)" />
@@ -482,9 +556,14 @@
               <div class="preview-controls">
                 <input type="date" value="${it.date}" onchange="updateCandidate(${idx}, 'date', this.value)" />
                 <input type="number" value="${it.amount}" style="width:120px" onchange="updateCandidate(${idx}, 'amount', Number(this.value))" />
-                <select onchange="updateCandidate(${idx}, 'category', this.value)">
-                  ${CATEGORIES.map(c => `<option value="${c}" ${it.category === c ? 'selected' : ''}>${c}</option>`).join('')}
-                </select>
+                <div class="cat-stack">
+                  <select onchange="updateCandidate(${idx}, 'category', this.value)">
+                    ${CATEGORIES.map(c => `<option value="${c}" ${it.category === c ? 'selected' : ''}>${c}</option>`).join('')}
+                  </select>
+                  <select onchange="updateCandidate(${idx}, 'subcat', this.value)">
+                    ${subList.map(s => `<option value="${s}" ${it.subcat === s ? 'selected' : ''}>${s}</option>`).join('')}
+                  </select>
+                </div>
                 <input type="text" value="${it.merchant}" placeholder="메모" onchange="updateCandidate(${idx}, 'merchant', this.value)" />
                 <label class="row"><input type="checkbox" ${it.travel ? 'checked' : ''} onchange="updateCandidate(${idx}, 'travel', this.checked)" /> 여행</label>
               </div>
@@ -495,7 +574,13 @@
     }
 
     window.toggleCandidate = (idx, v) => { parsedCandidates[idx].checked = v; };
-    window.updateCandidate = (idx, k, v) => { parsedCandidates[idx][k] = v; };
+    window.updateCandidate = (idx, k, v) => {
+      parsedCandidates[idx][k] = v;
+      if (k === 'category') {
+        parsedCandidates[idx].subcat = (SUBCATEGORIES[v] || ['기타'])[0];
+        renderPreview();
+      }
+    };
 
     $('ocrFiles').addEventListener('change', async (ev) => {
       const files = Array.from(ev.target.files || []);
