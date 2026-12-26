@@ -233,13 +233,32 @@
     const todayStr = () => new Date().toISOString().slice(0, 10);
     const fmtWon = (n) => Number(n || 0).toLocaleString('ko-KR') + '원';
 
+    function extractEntriesFromValue(val) {
+      if (Array.isArray(val)) return val;
+      if (val && typeof val === 'object') {
+        if (Array.isArray(val.entries)) return val.entries;
+        if (Array.isArray(val.items)) return val.items;
+        if (Array.isArray(val.data)) return val.data;
+      }
+      return null;
+    }
+
     function detectStorageKey() {
       for (const k of LEGACY_KEYS) {
         try {
           const raw = localStorage.getItem(k);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed) && parsed.length > 0) return k;
+          if (!raw) continue;
+          const entries = extractEntriesFromValue(JSON.parse(raw));
+          if (entries && entries.length > 0) return k;
+        } catch {}
+      }
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k || LEGACY_KEYS.includes(k)) continue;
+        try {
+          const entries = extractEntriesFromValue(JSON.parse(localStorage.getItem(k)));
+          if (entries && entries.length > 0 && entries.some(e => e && ('amount' in e || 'price' in e) && ('date' in e || 'createdAt' in e))) {
+            return k;
           }
         } catch {}
       }
@@ -252,7 +271,7 @@
       try {
         const raw = localStorage.getItem(activeStorageKey);
         const parsed = raw ? JSON.parse(raw) : [];
-        return Array.isArray(parsed) ? parsed : [];
+        return extractEntriesFromValue(parsed) || [];
       } catch {
         return [];
       }
@@ -396,8 +415,9 @@
       if (!file) return;
       try {
         const parsed = JSON.parse(await file.text());
-        if (!Array.isArray(parsed)) throw new Error('배열 형식 아님');
-        saveEntries(parsed);
+        const entries = extractEntriesFromValue(parsed);
+        if (!entries) throw new Error('배열 형식 아님');
+        saveEntries(entries);
         renderLedger();
       } catch {
         alert('올바른 JSON 백업 파일이 아닙니다.');
