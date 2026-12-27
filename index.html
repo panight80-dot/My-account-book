@@ -8,6 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="일별 지출 가계부" />
   <title>일별 지출 가계부</title>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -22,6 +23,10 @@
       --danger-soft: #fef2f2;
       --travel: #0d9488;
       --travel-soft: #f0fdfa;
+      --warn-bg: #fffbeb;
+      --warn-line: #f59e0b;
+      --ok-bg: #ecfdf5;
+      --ok-text: #047857;
       --radius: 14px;
       --shadow: 0 2px 10px rgba(17, 24, 39, 0.05);
     }
@@ -97,7 +102,7 @@
       accent-color: var(--primary);
     }
 
-    select, input[type="date"], input[type="text"], input[type="number"] {
+    select, input[type="date"], input[type="text"], input[type="number"], textarea {
       border: 1px solid var(--line);
       border-radius: 9px;
       padding: 9px 11px;
@@ -108,7 +113,7 @@
       transition: border-color 0.15s;
     }
 
-    select:focus, input:focus {
+    select:focus, input:focus, textarea:focus {
       border-color: var(--primary);
     }
 
@@ -126,6 +131,16 @@
 
     .btn:hover {
       background: #f3f4f6;
+    }
+
+    .btn-soft {
+      background: var(--primary-soft);
+      border-color: #bfdbfe;
+      color: var(--primary);
+    }
+
+    .btn-soft:hover {
+      background: #dbeafe;
     }
 
     .btn-primary {
@@ -321,10 +336,146 @@
       color: #111827;
     }
 
+    .card-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
     .card-title {
       font-size: 1.02rem;
       font-weight: 800;
-      margin-bottom: 12px;
+      margin-bottom: 0;
+    }
+
+    .ocr-panel {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 14px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .ocr-panel.open {
+      display: flex;
+    }
+
+    .ocr-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .ocr-progress-track {
+      height: 7px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .ocr-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--primary);
+      transition: width 0.2s ease;
+    }
+
+    .ocr-status {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .ocr-summary {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .ocr-chip-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .ocr-tag {
+      font-size: 0.73rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .ocr-tag.new { background: var(--ok-bg); color: var(--ok-text); }
+    .ocr-tag.review { background: var(--warn-bg); color: #92400e; border: 1px solid #fde68a; }
+    .ocr-tag.dup { background: #e5e7eb; color: #374151; }
+    .ocr-tag.cancel { background: var(--danger-soft); color: var(--danger); border: 1px solid #fecaca; }
+
+    .ocr-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 360px;
+      overflow-y: auto;
+    }
+
+    .ocr-row {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 9px 10px;
+      display: grid;
+      grid-template-columns: 22px 1fr;
+      gap: 8px;
+      align-items: start;
+    }
+
+    .ocr-row.review { background: var(--warn-bg); border-color: #fcd34d; }
+    .ocr-row.cancel { background: var(--danger-soft); border-color: #fca5a5; }
+    .ocr-row.dup { opacity: 0.7; }
+
+    .ocr-row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .ocr-row-fields {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .ocr-row-fields input,
+    .ocr-row-fields select {
+      padding: 6px 8px;
+      font-size: 0.82rem;
+      width: 100%;
+    }
+
+    .ocr-row-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 6px;
+      font-size: 0.8rem;
+    }
+
+    .ocr-raw {
+      width: 100%;
+      min-height: 84px;
+      font-size: 0.78rem;
+      margin-top: 6px;
     }
 
     .form-grid {
@@ -535,7 +686,8 @@
     }
 
     @media (max-width: 460px) {
-      .form-grid {
+      .form-grid,
+      .ocr-row-fields {
         grid-template-columns: 1fr;
       }
       .group-item {
@@ -597,7 +749,52 @@
     </section>
 
     <section class="card">
-      <div class="card-title">지출 입력</div>
+      <div class="card-title-row">
+        <div class="card-title">지출 입력</div>
+        <button type="button" class="btn btn-soft" id="toggleOcrBtn">📸 캡처 OCR</button>
+      </div>
+
+      <div class="ocr-panel" id="ocrPanel">
+        <div class="ocr-controls">
+          <select id="ocrCardHint">
+            <option value="auto">카드사 자동 감지</option>
+            <option value="lotte">롯데카드</option>
+            <option value="shinhan">신한카드</option>
+            <option value="kb">KB국민카드</option>
+            <option value="ibk">IBK기업카드</option>
+            <option value="samsung">삼성카드</option>
+          </select>
+          <label class="btn" style="cursor:pointer;">
+            이미지 선택(여러 장)
+            <input type="file" id="ocrFileInput" accept="image/*" multiple style="display:none;" />
+          </label>
+          <button type="button" class="btn" id="closeOcrBtn">닫기</button>
+        </div>
+
+        <div class="ocr-progress-track">
+          <div class="ocr-progress-fill" id="ocrProgressFill"></div>
+        </div>
+        <div class="ocr-status" id="ocrStatus">캡처 이미지를 선택하면 여러 건을 추출해 비교합니다.</div>
+
+        <div class="ocr-summary">
+          <div class="ocr-chip-group" id="ocrCounts"></div>
+          <div class="alarm-row">
+            <button type="button" class="btn" id="ocrCheckNewBtn">신규만 체크</button>
+            <button type="button" class="btn btn-soft" id="ocrSaveSelectedBtn">선택 항목 일괄 저장</button>
+          </div>
+        </div>
+
+        <div class="ocr-list" id="ocrCandidateList"></div>
+
+        <details>
+          <summary class="alarm-hint" style="cursor:pointer;">인식 원문 보기 / 재파싱</summary>
+          <textarea id="ocrRawText" class="ocr-raw" placeholder="OCR 원문이 여기에 표시됩니다."></textarea>
+          <div class="alarm-row" style="margin-top:6px;">
+            <button type="button" class="btn" id="ocrReparseBtn">원문으로 다시 파싱</button>
+          </div>
+        </details>
+      </div>
+
       <form id="expenseForm" class="form-grid">
         <div class="form-group">
           <label for="dateInput">날짜</label>
@@ -636,7 +833,7 @@
     </section>
 
     <section class="card">
-      <div class="card-title">일별 지출 내역</div>
+      <div class="card-title" style="margin-bottom:12px;">일별 지출 내역</div>
       <div class="filter-bar">
         <select id="filterGroupSelect">
           <option value="ALL">전체 대분류</option>
@@ -647,7 +844,7 @@
     </section>
 
     <section class="card">
-      <div class="card-title">데이터 백업 및 관리</div>
+      <div class="card-title" style="margin-bottom:12px;">데이터 백업 및 관리</div>
       <div class="backup-row">
         <button type="button" class="btn" id="exportCsvBtn">CSV 내보내기</button>
         <button type="button" class="btn" id="exportJsonBtn">백업 저장 (JSON)</button>
@@ -726,6 +923,7 @@
       let currentYear;
       let currentMonth;
       const expandedGroups = new Set();
+      let ocrCandidates = [];
 
       function loadExpenses() {
         try {
@@ -745,26 +943,25 @@
         return Math.round(num).toLocaleString("ko-KR") + "원";
       }
 
+      function buildCategoryOptionsHtml(selectedGroupId, selectedCategory) {
+        return CATEGORY_GROUPS.map(group => {
+          const opts = group.items.map(item => {
+            const val = `${group.id}::${item}`;
+            const sel = group.id === selectedGroupId && item === selectedCategory ? " selected" : "";
+            return `<option value="${escapeHtml(val)}"${sel}>${escapeHtml(item)}</option>`;
+          }).join("");
+          return `<optgroup label="${group.icon} ${group.name}">${opts}</optgroup>`;
+        }).join("");
+      }
+
       function initSelectors() {
         const categoryInput = document.getElementById("categoryInput");
         const filterGroupSelect = document.getElementById("filterGroupSelect");
 
-        categoryInput.innerHTML = "";
+        categoryInput.innerHTML = buildCategoryOptionsHtml("food", "장보기/식재료");
         filterGroupSelect.innerHTML = '<option value="ALL">전체 대분류</option>';
 
         CATEGORY_GROUPS.forEach(group => {
-          const optgroup = document.createElement("optgroup");
-          optgroup.label = `${group.icon} ${group.name}`;
-          group.items.forEach(item => {
-            const opt = document.createElement("option");
-            opt.value = `${group.id}::${item}`;
-            opt.dataset.groupId = group.id;
-            opt.dataset.itemName = item;
-            opt.textContent = item;
-            optgroup.appendChild(opt);
-          });
-          categoryInput.appendChild(optgroup);
-
           const filterOpt = document.createElement("option");
           filterOpt.value = group.id;
           filterOpt.textContent = `${group.icon} ${group.name}`;
@@ -772,13 +969,15 @@
         });
       }
 
+      function parseCompositeCategory(val) {
+        const [groupId, ...rest] = String(val || "food::식비 - 기타").split("::");
+        const category = rest.join("::") || "식비 - 기타";
+        const grp = findGroupByCategory(category, groupId);
+        return { groupId: grp.id, category: grp.items.includes(category) ? category : grp.items[grp.items.length - 1] };
+      }
+
       function getSelectedCategoryInfo() {
-        const sel = document.getElementById("categoryInput");
-        const opt = sel.options[sel.selectedIndex];
-        return {
-          groupId: opt ? opt.dataset.groupId : "food",
-          category: opt ? opt.dataset.itemName : sel.value
-        };
+        return parseCompositeCategory(document.getElementById("categoryInput").value);
       }
 
       function escapeHtml(str) {
@@ -787,6 +986,174 @@
           .replace(/</g, "&lt;")
           .replace(/>/g, "&gt;")
           .replace(/"/g, "&quot;");
+      }
+
+      function guessCategoryPair(merchant) {
+        const m = String(merchant || "").toLowerCase();
+        if (/이마트|쿠팡|프레시|마트|메가쇼|막걸리/.test(m)) return { groupId: "food", category: "장보기/식재료" };
+        if (/배민|우아한형제들|샤브|칼국수|식당|치킨|초밥|국밥/.test(m)) return { groupId: "food", category: "외식/배달" };
+        if (/카페|커피|스타벅스|디저트|베이커리/.test(m)) return { groupId: "food", category: "카페/간식" };
+        if (/다이소|생활용품/.test(m)) return { groupId: "living", category: "생활용품" };
+        if (/관리비|코웨이|통신|lg u\+|휴대폰|공과금|전기|수도/.test(m)) return { groupId: "living", category: "공과금/관리비" };
+        if (/세금|지자체|보험/.test(m)) return { groupId: "living", category: "보험/세금" };
+        if (/버스|지하철|이즐|교통|후불청구/.test(m)) return { groupId: "transport", category: "대중교통" };
+        if (/주유|충전/.test(m)) return { groupId: "transport", category: "주유/충전" };
+        if (/주차|하이패스|정비/.test(m)) return { groupId: "transport", category: "주차/통행료/정비" };
+        if (/병원|의원|약국|치과|마그네슘/.test(m)) return { groupId: "health", category: "병원/약국" };
+        if (/헬스|피트니스|수영/.test(m)) return { groupId: "health", category: "운동/헬스" };
+        if (/축의금|부의금|경조/.test(m)) return { groupId: "leisure", category: "경조사" };
+        if (/영화|공연|전시|서점/.test(m)) return { groupId: "leisure", category: "문화/취미" };
+        return { groupId: "leisure", category: "여가/기타 - 기타" };
+      }
+
+      function normalizeYear(yy) {
+        const s = String(yy);
+        return s.length === 2 ? "20" + s : s;
+      }
+
+      function classifyOcrItems(items) {
+        const exMap = new Map();
+        expenses.forEach(e => {
+          const k = `${e.date}__${Number(e.amount)}`;
+          exMap.set(k, (exMap.get(k) || 0) + 1);
+        });
+        const batchMap = new Map();
+        items.forEach(it => {
+          const k = `${it.date}__${Number(it.amount)}`;
+          batchMap.set(k, (batchMap.get(k) || 0) + 1);
+        });
+        const seenMap = new Map();
+
+        return items.map(it => {
+          const k = `${it.date}__${Number(it.amount)}`;
+          const exCnt = exMap.get(k) || 0;
+          const bCnt = batchMap.get(k) || 0;
+          const seen = (seenMap.get(k) || 0) + 1;
+          seenMap.set(k, seen);
+
+          if (it.canceled) {
+            return { ...it, status: "cancel", label: "취소 의심", checked: false };
+          }
+          if (exCnt > 0 && bCnt > 1) {
+            return { ...it, status: "review", label: `검토(기존 ${exCnt}/캡처 ${bCnt})`, checked: false };
+          }
+          if (seen <= exCnt) {
+            return { ...it, status: "dup", label: "기존 일치", checked: false };
+          }
+          return { ...it, status: "new", label: "신규", checked: true };
+        });
+      }
+
+      function parseCardOcrText(rawText, hint) {
+        const lines = String(rawText || "")
+          .split(/\r?\n/)
+          .map(l => l.replace(/\s+/g, " ").trim())
+          .filter(Boolean);
+
+        const fallbackYear = String(currentYear || new Date().getFullYear());
+        let currentDate = null;
+        const parsed = [];
+
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i];
+          const mHeader = line.match(/^(\d{1,2})\s*월\s*(\d{1,2})\s*일/);
+          if (mHeader) {
+            currentDate = `${fallbackYear}-${mHeader[1].padStart(2, "0")}-${mHeader[2].padStart(2, "0")}`;
+            continue;
+          }
+
+          const mFull = line.match(/\b(20\d{2}|\d{2})[.\-/](\d{1,2})[.\-/](\d{1,2})\b/);
+          let lineDate = currentDate;
+          if (mFull) {
+            lineDate = `${normalizeYear(mFull[1])}-${mFull[2].padStart(2, "0")}-${mFull[3].padStart(2, "0")}`;
+            currentDate = lineDate;
+          }
+
+          const mAmt = line.match(/([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{3,})\s*원/);
+          if (!mAmt) continue;
+          const amount = Number(mAmt[1].replace(/,/g, ""));
+          if (!amount || amount < 50) continue;
+
+          const ctx = [lines[i - 2], lines[i - 1], line, lines[i + 1], lines[i + 2]].filter(Boolean).join(" ");
+          const canceled = /매입취소|승인취소|취소/.test(ctx);
+
+          let memo = line.replace(mAmt[0], "").replace(/전표매입|매입취소|일시불|국내일시불/g, "").trim();
+          if (!memo || memo.length < 2) {
+            for (let k = i - 1; k >= Math.max(0, i - 3); k--) {
+              const cand = lines[k];
+              if (!cand) continue;
+              if (/^\d{1,2}\s*월\s*\d{1,2}\s*일/.test(cand)) continue;
+              if (/^\d{1,2}:\d{2}/.test(cand)) continue;
+              if (/일시불|할부|신용|본인|할인|포인트|카드\(/.test(cand)) continue;
+              if (/^[0-9,\s]+원?$/.test(cand)) continue;
+              memo = cand;
+              break;
+            }
+          }
+
+          const catInfo = guessCategoryPair(memo);
+          parsed.push({
+            cardHint: hint,
+            date: lineDate || `${fallbackYear}-${String(currentMonth).padStart(2, "0")}-01`,
+            groupId: catInfo.groupId,
+            category: catInfo.category,
+            amount,
+            memo: memo || "카드이용내역",
+            isTravel: false,
+            canceled
+          });
+        }
+
+        return classifyOcrItems(parsed);
+      }
+
+      function renderOcrCandidates() {
+        const counts = {
+          new: ocrCandidates.filter(x => x.status === "new").length,
+          review: ocrCandidates.filter(x => x.status === "review").length,
+          dup: ocrCandidates.filter(x => x.status === "dup").length,
+          cancel: ocrCandidates.filter(x => x.status === "cancel").length
+        };
+
+        document.getElementById("ocrCounts").innerHTML = `
+          <span class="ocr-tag new">신규 ${counts.new}</span>
+          <span class="ocr-tag review">검토 ${counts.review}</span>
+          <span class="ocr-tag dup">중복 ${counts.dup}</span>
+          <span class="ocr-tag cancel">취소 ${counts.cancel}</span>
+        `;
+
+        const listEl = document.getElementById("ocrCandidateList");
+        if (!ocrCandidates.length) {
+          listEl.innerHTML = '<div class="empty-state" style="padding:12px 0;">추출된 항목이 없습니다. 아래 원문을 수정해 재파싱해 보세요.</div>';
+          return;
+        }
+
+        listEl.innerHTML = ocrCandidates.map((it, idx) => `
+          <div class="ocr-row ${it.status}">
+            <input type="checkbox" class="ocr-check" data-idx="${idx}" ${it.checked ? "checked" : ""} />
+            <div>
+              <div class="ocr-row-top">
+                <span>${escapeHtml(it.memo)}</span>
+                <span class="ocr-tag ${it.status}">${escapeHtml(it.label)}</span>
+              </div>
+              <div class="ocr-row-fields">
+                <input type="date" class="ocr-date" data-idx="${idx}" value="${escapeHtml(it.date)}" />
+                <input type="number" class="ocr-amt" data-idx="${idx}" value="${Number(it.amount)}" min="1" />
+                <select class="ocr-cat" data-idx="${idx}">
+                  ${buildCategoryOptionsHtml(it.groupId, it.category)}
+                </select>
+                <input type="text" class="ocr-memo" data-idx="${idx}" value="${escapeHtml(it.memo)}" placeholder="메모" />
+              </div>
+              <div class="ocr-row-foot">
+                <label style="display:flex;align-items:center;gap:5px;cursor:pointer;">
+                  <input type="checkbox" class="ocr-travel" data-idx="${idx}" ${it.isTravel ? "checked" : ""} />
+                  <span>✈️ 여행</span>
+                </label>
+                <span>${formatWon(it.amount)}</span>
+              </div>
+            </div>
+          </div>
+        `).join("");
       }
 
       function render() {
@@ -973,6 +1340,114 @@
         const [y, m] = today.split("-").map(Number);
         currentYear = y;
         currentMonth = m;
+
+        const ocrPanel = document.getElementById("ocrPanel");
+        document.getElementById("toggleOcrBtn").addEventListener("click", () => {
+          ocrPanel.classList.toggle("open");
+        });
+        document.getElementById("closeOcrBtn").addEventListener("click", () => {
+          ocrPanel.classList.remove("open");
+        });
+
+        const ocrFileInput = document.getElementById("ocrFileInput");
+        ocrFileInput.addEventListener("change", async e => {
+          const files = Array.from(e.target.files || []);
+          if (!files.length || typeof Tesseract === "undefined") return;
+
+          ocrPanel.classList.add("open");
+          const fillEl = document.getElementById("ocrProgressFill");
+          const statusEl = document.getElementById("ocrStatus");
+          const rawEl = document.getElementById("ocrRawText");
+
+          fillEl.style.width = "5%";
+          statusEl.textContent = `OCR 인식 준비 중 (${files.length}장)...`;
+
+          let combined = "";
+          for (let i = 0; i < files.length; i++) {
+            statusEl.textContent = `인식 중 (${i + 1}/${files.length})...`;
+            const res = await Tesseract.recognize(files[i], "kor+eng", {
+              logger: m => {
+                if (m.status === "recognizing text" && typeof m.progress === "number") {
+                  fillEl.style.width = Math.round(((i + m.progress) / files.length) * 100) + "%";
+                }
+              }
+            });
+            combined += `\n--- 이미지 ${i + 1} ---\n` + (res.data.text || "");
+          }
+
+          rawEl.value = combined.trim();
+          fillEl.style.width = "100%";
+          ocrCandidates = parseCardOcrText(combined, document.getElementById("ocrCardHint").value);
+          statusEl.textContent = `인식 완료 (${ocrCandidates.length}건 추출)`;
+          renderOcrCandidates();
+          ocrFileInput.value = "";
+        });
+
+        document.getElementById("ocrReparseBtn").addEventListener("click", () => {
+          ocrCandidates = parseCardOcrText(
+            document.getElementById("ocrRawText").value,
+            document.getElementById("ocrCardHint").value
+          );
+          document.getElementById("ocrStatus").textContent = `재파싱 완료 (${ocrCandidates.length}건 추출)`;
+          renderOcrCandidates();
+        });
+
+        document.getElementById("ocrCandidateList").addEventListener("change", e => {
+          const idx = Number(e.target.dataset.idx);
+          if (Number.isNaN(idx) || !ocrCandidates[idx]) return;
+          if (e.target.classList.contains("ocr-check")) {
+            ocrCandidates[idx].checked = e.target.checked;
+          } else if (e.target.classList.contains("ocr-date")) {
+            ocrCandidates[idx].date = e.target.value;
+          } else if (e.target.classList.contains("ocr-amt")) {
+            ocrCandidates[idx].amount = Number(e.target.value) || 0;
+          } else if (e.target.classList.contains("ocr-cat")) {
+            const parsedCat = parseCompositeCategory(e.target.value);
+            ocrCandidates[idx].groupId = parsedCat.groupId;
+            ocrCandidates[idx].category = parsedCat.category;
+          } else if (e.target.classList.contains("ocr-memo")) {
+            ocrCandidates[idx].memo = e.target.value.trim();
+          } else if (e.target.classList.contains("ocr-travel")) {
+            ocrCandidates[idx].isTravel = e.target.checked;
+          }
+        });
+
+        document.getElementById("ocrCheckNewBtn").addEventListener("click", () => {
+          ocrCandidates = ocrCandidates.map(it => ({ ...it, checked: it.status === "new" }));
+          renderOcrCandidates();
+        });
+
+        document.getElementById("ocrSaveSelectedBtn").addEventListener("click", () => {
+          const selected = ocrCandidates.filter(it => it.checked && it.date && Number(it.amount) > 0);
+          if (!selected.length) return;
+
+          const baseTime = Date.now();
+          selected.forEach((it, i) => {
+            expenses.push({
+              id: (baseTime + i).toString(36) + Math.random().toString(36).slice(2, 6),
+              date: it.date,
+              groupId: it.groupId,
+              category: it.category,
+              amount: Number(it.amount),
+              memo: it.memo || it.category,
+              isTravel: Boolean(it.isTravel),
+              createdAt: baseTime + i
+            });
+          });
+
+          saveExpenses();
+          const lastDate = selected[selected.length - 1].date;
+          const [ny, nm] = lastDate.split("-").map(Number);
+          if (ny && nm) {
+            currentYear = ny;
+            currentMonth = nm;
+          }
+
+          ocrCandidates = [];
+          renderOcrCandidates();
+          document.getElementById("ocrStatus").textContent = `${selected.length}건 일괄 저장 완료`;
+          render();
+        });
 
         document.getElementById("groupSummaryList").addEventListener("click", e => {
           const itemEl = e.target.closest(".group-item");
