@@ -8,7 +8,6 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="일별 지출 가계부" />
   <title>일별 지출 가계부</title>
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -19,655 +18,1167 @@
       --primary: #2563eb;
       --primary-hover: #1d4ed8;
       --primary-soft: #eff6ff;
-      --warn-bg: #fffbeb;
-      --warn-line: #f59e0b;
-      --danger-bg: #fef2f2;
-      --danger-line: #ef4444;
-      --ok-bg: #ecfdf5;
-      --ok-text: #065f46;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --travel: #0d9488;
+      --travel-soft: #f0fdfa;
+      --radius: 14px;
+      --shadow: 0 2px 10px rgba(17, 24, 39, 0.05);
     }
-    * { box-sizing: border-box; }
-    body {
+
+    * {
+      box-sizing: border-box;
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    }
+
+    body {
       background: var(--bg);
       color: var(--text);
       line-height: 1.45;
+      padding: 16px 14px 48px;
     }
-    .wrap { max-width: 920px; margin: 0 auto; padding: 16px; }
-    h1 { font-size: 1.35rem; margin: 0 0 12px; }
+
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
     .card {
       background: var(--card);
       border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 14px;
-      margin-bottom: 12px;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
     }
-    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .grid-form {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+
+    .header-title {
+      font-size: 1.2rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
       gap: 8px;
+      margin-bottom: 12px;
     }
-    input, select, button, textarea {
-      font: inherit;
-      border-radius: 10px;
+
+    .alarm-box {
+      background: #f9fafb;
       border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .alarm-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .alarm-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .alarm-label input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--primary);
+    }
+
+    select, input[type="date"], input[type="text"], input[type="number"] {
+      border: 1px solid var(--line);
+      border-radius: 9px;
       padding: 9px 11px;
+      font-size: 0.92rem;
+      color: var(--text);
+      background: #fff;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    select:focus, input:focus {
+      border-color: var(--primary);
+    }
+
+    .btn {
+      border: 1px solid var(--line);
       background: #fff;
       color: var(--text);
+      border-radius: 9px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
     }
-    button { cursor: pointer; font-weight: 600; }
-    button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
-    button.primary:hover { background: var(--primary-hover); }
-    button.soft { background: var(--primary-soft); color: var(--primary); border-color: #bfdbfe; }
-    button.danger { background: var(--danger-bg); color: #b91c1c; border-color: #fecaca; }
-    button:disabled { opacity: 0.55; cursor: not-allowed; }
-    .stats {
+
+    .btn:hover {
+      background: #f3f4f6;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+      font-size: 0.96rem;
+      padding: 12px;
+      width: 100%;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .alarm-hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .month-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .month-title {
+      font-size: 1.12rem;
+      font-weight: 800;
+    }
+
+    .nav-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: #fff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .summary-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-      gap: 8px;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
     }
-    .stat { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: #fafafa; }
-    .stat .label { font-size: 0.78rem; color: var(--muted); }
-    .stat .val { font-size: 1.08rem; font-weight: 700; margin-top: 2px; }
-    .muted { color: var(--muted); font-size: 0.85rem; }
-    .entry {
+
+    .stat-box {
+      background: #f9fafb;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      padding: 11px 12px;
+    }
+
+    .stat-box.travel {
+      background: var(--travel-soft);
+      border-color: #99f6e4;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+
+    .stat-box.travel .stat-label,
+    .stat-box.travel .stat-value {
+      color: var(--travel);
+    }
+
+    .stat-value {
+      font-size: 1.08rem;
+      font-weight: 800;
+    }
+
+    .section-subtitle {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #374151;
+      margin-bottom: 10px;
+    }
+
+    .group-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .group-wrapper {
+      border-radius: 10px;
+      border: 1px solid transparent;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .group-wrapper.open {
+      background: #f8fafc;
+      border-color: #dbeafe;
+      padding-bottom: 6px;
+    }
+
+    .group-item {
+      display: grid;
+      grid-template-columns: 116px 1fr 86px;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.86rem;
+      cursor: pointer;
+      padding: 6px 6px;
+      border-radius: 9px;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      touch-action: manipulation;
+    }
+
+    .group-item:hover {
+      background: #f3f4f6;
+    }
+
+    .group-name {
+      font-weight: 700;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .arrow-icon {
+      font-size: 0.72rem;
+      color: var(--muted);
+      width: 12px;
+      display: inline-block;
+    }
+
+    .group-wrapper.open .arrow-icon {
+      color: var(--primary);
+    }
+
+    .bar-track {
+      height: 8px;
+      background: #eef2f7;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: 999px;
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+
+    .group-amount {
+      text-align: right;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sub-item-panel {
+      margin: 2px 8px 2px 22px;
+      padding: 6px 10px;
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .sub-item-row {
       display: flex;
       justify-content: space-between;
-      gap: 10px;
-      padding: 10px 0;
-      border-bottom: 1px solid var(--line);
       align-items: center;
+      font-size: 0.83rem;
+      color: #374151;
+      padding: 2px 0;
     }
-    .entry:last-child { border-bottom: none; }
-    .badge {
-      display: inline-block;
-      font-size: 0.72rem;
-      padding: 2px 7px;
+
+    .sub-item-row + .sub-item-row {
+      border-top: 1px solid #f3f4f6;
+      padding-top: 5px;
+    }
+
+    .sub-item-amt {
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: #111827;
+    }
+
+    .card-title {
+      font-size: 1.02rem;
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-group.full {
+      grid-column: 1 / -1;
+    }
+
+    .form-group label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #4b5563;
+    }
+
+    .form-group input,
+    .form-group select {
+      width: 100%;
+    }
+
+    .quick-amounts {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+
+    .chip-btn {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid #bfdbfe;
       border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .chip-btn:hover {
+      background: #dbeafe;
+    }
+
+    .travel-check-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #f9fafb;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 9px 11px;
+    }
+
+    .travel-check-row label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.86rem;
       font-weight: 600;
-      margin-right: 4px;
+      cursor: pointer;
     }
-    .b-new { background: var(--ok-bg); color: var(--ok-text); }
-    .b-review { background: var(--warn-bg); color: #92400e; border: 1px solid #fde68a; }
-    .b-dup { background: #f3f4f6; color: #4b5563; }
-    .b-cancel { background: var(--danger-bg); color: #b91c1c; border: 1px solid #fecaca; }
-    .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.48);
-      display: none; align-items: center; justify-content: center; padding: 12px; z-index: 999;
+
+    .travel-check-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--travel);
     }
-    .modal-backdrop.open { display: flex; }
-    .modal {
-      background: #fff; border-radius: 16px; width: 100%; max-width: 820px;
-      max-height: 88vh; overflow: auto; padding: 16px; border: 1px solid var(--line);
+
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
     }
-    .preview-item {
-      border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin-bottom: 8px;
-      display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start;
+
+    .filter-bar select,
+    .filter-bar input {
+      flex: 1;
+      min-width: 120px;
+      font-size: 0.85rem;
+      padding: 8px 10px;
     }
-    .preview-item.review { background: var(--warn-bg); border-color: #fcd34d; }
-    .preview-item.cancel { background: var(--danger-bg); border-color: #fca5a5; }
-    .preview-item.dup { opacity: 0.65; background: #f9fafb; }
-    .preview-controls { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-    .preview-controls input, .preview-controls select { padding: 6px 8px; font-size: 0.85rem; }
-    .cat-stack { display: flex; flex-direction: column; gap: 4px; min-width: 145px; }
-    .progress-bar { height: 8px; background: #e5e7eb; border-radius: 999px; overflow: hidden; margin-top: 8px; }
-    .progress-fill { height: 100%; width: 0%; background: var(--primary); transition: width 0.2s; }
-    .ocr-raw { width: 100%; min-height: 90px; font-size: 0.8rem; margin-top: 8px; }
+
+    .day-block {
+      border-top: 1px solid var(--line);
+      padding-top: 11px;
+      margin-top: 11px;
+    }
+
+    .day-block:first-child {
+      border-top: none;
+      padding-top: 0;
+      margin-top: 0;
+    }
+
+    .day-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #4b5563;
+    }
+
+    .expense-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 10px;
+      background: #f9fafb;
+      border-radius: 10px;
+      margin-bottom: 6px;
+    }
+
+    .expense-left {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .expense-cat-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: #e5e7eb;
+      color: #374151;
+    }
+
+    .badge.travel {
+      background: #ccfbf1;
+      color: #0f766e;
+    }
+
+    .expense-memo {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .expense-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .expense-amount {
+      font-size: 0.94rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .del-btn {
+      border: none;
+      background: transparent;
+      color: #9ca3af;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 6px;
+    }
+
+    .del-btn:hover {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.88rem;
+      padding: 24px 0;
+    }
+
+    .backup-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .backup-row .btn {
+      flex: 1;
+      min-width: 110px;
+      text-align: center;
+    }
+
+    @media (max-width: 460px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+      .group-item {
+        grid-template-columns: 110px 1fr 78px;
+      }
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <h1>일별 지출 가계부</h1>
-
-    <div class="card">
-      <div class="row" style="justify-content: space-between; margin-bottom: 10px;">
-        <div class="row">
-          <input type="month" id="filterMonth" />
-          <select id="filterTravel">
-            <option value="all">전체(일반+여행)</option>
-            <option value="general">일반 지출만</option>
-            <option value="travel">✈️ 여행 지출만</option>
+  <div class="container">
+    <section class="card">
+      <div class="header-title">📒 일별 지출 가계부</div>
+      <div class="alarm-box">
+        <div class="alarm-row">
+          <label class="alarm-label">
+            <input type="checkbox" id="alarmEnabled" />
+            <span>매일 알림</span>
+          </label>
+          <select id="alarmTime">
+            <option value="20:00">오후 8:00</option>
+            <option value="21:00" selected>오후 9:00</option>
+            <option value="22:00">오후 10:00</option>
+            <option value="23:00">오후 11:00</option>
           </select>
+          <button type="button" class="btn" id="testAlarmBtn">알림 테스트</button>
         </div>
-        <div class="row">
-          <label class="soft" style="padding: 9px 12px; border-radius: 10px; font-weight: 600; cursor: pointer;">
-            📸 캡처 비교/추가
-            <input type="file" id="ocrFiles" accept="image/*" multiple hidden />
-          </label>
-          <button type="button" id="btnExportJson">백업(JSON)</button>
-          <label style="padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); font-weight: 600; cursor: pointer; background:#fff;">
-            복원(JSON)
-            <input type="file" id="importJsonFile" accept="application/json" hidden />
-          </label>
-        </div>
+        <div class="alarm-hint" id="alarmHint">매일 알림이 꺼져 있습니다. 스위치를 켜고 시간을 선택해 보세요.</div>
       </div>
-      <div class="stats">
-        <div class="stat"><div class="label">선택 월 합계</div><div class="val" id="sumMonth">0원</div></div>
-        <div class="stat"><div class="label">일반 지출</div><div class="val" id="sumGeneral">0원</div></div>
-        <div class="stat"><div class="label">여행 지출</div><div class="val" id="sumTravel">0원</div></div>
-        <div class="stat"><div class="label">등록 건수</div><div class="val" id="cntItems">0건</div></div>
-      </div>
-    </div>
+    </section>
 
-    <div class="card">
-      <form id="expenseForm" class="grid-form">
-        <input type="date" id="inpDate" required />
-        <div class="cat-stack">
-          <select id="inpCat"></select>
-          <select id="inpSubcat"></select>
+    <section class="card">
+      <div class="month-nav">
+        <button type="button" class="nav-btn" id="prevMonthBtn">&lt;</button>
+        <div class="month-title" id="monthLabel">2026년 12월</div>
+        <button type="button" class="nav-btn" id="nextMonthBtn">&gt;</button>
+      </div>
+
+      <div class="summary-grid">
+        <div class="stat-box">
+          <div class="stat-label">월 총 지출</div>
+          <div class="stat-value" id="totalSpend">0원</div>
         </div>
-        <input type="number" id="inpAmount" placeholder="금액(원)" min="1" required />
-        <input type="text" id="inpMemo" placeholder="가맹점/메모" />
-        <label class="row" style="padding: 0 4px;">
-          <input type="checkbox" id="inpTravel" /> 여행
-        </label>
-        <button type="submit" class="primary">지출 추가</button>
+        <div class="stat-box">
+          <div class="stat-label">일평균 지출</div>
+          <div class="stat-value" id="avgSpend">0원</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">일반 지출</div>
+          <div class="stat-value" id="normalSpend">0원</div>
+        </div>
+        <div class="stat-box travel">
+          <div class="stat-label">✈️ 여행 지출</div>
+          <div class="stat-value" id="travelSpend">0원</div>
+        </div>
+      </div>
+
+      <div class="section-subtitle">대분류별 지출 (눌러서 펼치기/접기)</div>
+      <div class="group-list" id="groupSummaryList"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-title">지출 입력</div>
+      <form id="expenseForm" class="form-grid">
+        <div class="form-group">
+          <label for="dateInput">날짜</label>
+          <input type="date" id="dateInput" required />
+        </div>
+        <div class="form-group">
+          <label for="categoryInput">카테고리</label>
+          <select id="categoryInput" required></select>
+        </div>
+        <div class="form-group">
+          <label for="memoInput">내용 / 메모</label>
+          <input type="text" id="memoInput" placeholder="예: 점심 식사" />
+        </div>
+        <div class="form-group">
+          <label for="amountInput">금액 (원)</label>
+          <input type="number" id="amountInput" placeholder="예: 15000" min="1" step="1" required />
+          <div class="quick-amounts">
+            <button type="button" class="chip-btn" data-add="1000">+1천</button>
+            <button type="button" class="chip-btn" data-add="5000">+5천</button>
+            <button type="button" class="chip-btn" data-add="10000">+1만</button>
+            <button type="button" class="chip-btn" data-add="50000">+5만</button>
+          </div>
+        </div>
+        <div class="form-group full">
+          <div class="travel-check-row">
+            <label>
+              <input type="checkbox" id="isTravelInput" />
+              <span>✈️ 여행 지출로 별도 집계</span>
+            </label>
+          </div>
+        </div>
+        <div class="form-group full">
+          <button type="submit" class="btn btn-primary">지출 저장하기</button>
+        </div>
       </form>
-    </div>
+    </section>
 
-    <div class="card">
-      <div id="ledgerList"></div>
-    </div>
-  </div>
-
-  <div class="modal-backdrop" id="ocrModal">
-    <div class="modal">
-      <div class="row" style="justify-content: space-between; margin-bottom: 8px;">
-        <h2 style="margin: 0; font-size: 1.1rem;">카드 캡처 OCR 비교 미리보기</h2>
-        <button type="button" id="btnCloseModal">닫기</button>
-      </div>
-      <div class="row" style="margin-bottom: 6px;">
-        <select id="cardHint">
-          <option value="auto">카드사 자동 감지</option>
-          <option value="lotte">롯데카드</option>
-          <option value="shinhan">신한카드</option>
-          <option value="kb">KB국민카드</option>
-          <option value="ibk">IBK기업카드</option>
-          <option value="samsung">삼성카드</option>
+    <section class="card">
+      <div class="card-title">일별 지출 내역</div>
+      <div class="filter-bar">
+        <select id="filterGroupSelect">
+          <option value="ALL">전체 대분류</option>
         </select>
-        <span class="muted" id="ocrStatus">대기 중</span>
+        <input type="text" id="searchMemoInput" placeholder="메모·항목 검색..." />
       </div>
-      <div class="progress-bar"><div class="progress-fill" id="ocrProgress"></div></div>
+      <div id="expenseListContainer"></div>
+    </section>
 
-      <div class="row" style="margin: 12px 0; justify-content: space-between;">
-        <div class="row" id="summaryBadges"></div>
-        <div class="row">
-          <button type="button" id="btnCheckNewOnly">신규만 체크</button>
-          <button type="button" class="primary" id="btnApplySelected">선택 항목 추가</button>
-        </div>
+    <section class="card">
+      <div class="card-title">데이터 백업 및 관리</div>
+      <div class="backup-row">
+        <button type="button" class="btn" id="exportCsvBtn">CSV 내보내기</button>
+        <button type="button" class="btn" id="exportJsonBtn">백업 저장 (JSON)</button>
+        <button type="button" class="btn" id="importJsonBtn">백업 불러오기</button>
+        <input type="file" id="importFileInput" accept=".json" style="display:none" />
       </div>
-
-      <div id="previewList"></div>
-
-      <details style="margin-top: 12px;">
-        <summary class="muted">인식된 원문 텍스트 보기 / 재파싱</summary>
-        <textarea id="ocrRawText" class="ocr-raw"></textarea>
-        <div class="row" style="margin-top: 6px;">
-          <button type="button" id="btnReparse">원문으로 다시 파싱</button>
-        </div>
-      </details>
-    </div>
+    </section>
   </div>
 
   <script>
-    const STORAGE_KEY = 'my_account_book_entries_v1';
-    const LEGACY_KEYS = [
-      'my_account_book_entries_v1',
-      'account_book_entries',
-      'expense_tracker_entries',
-      'daily_expenses_v1'
-    ];
-    const CATEGORIES = ['식비', '주거/생활', '교통/차량', '건강/운동', '여가/기타'];
-    const SUBCATEGORIES = {
-      '식비': ['마트/장보기', '외식/배달', '카페/디저트', '편의점', '기타'],
-      '주거/생활': ['관리비/공과금', '통신/구독', '생활용품', '세금/보험', '기타'],
-      '교통/차량': ['주유/충전', '대중교통', '주차/통행료', '정비', '기타'],
-      '건강/운동': ['병원/약국', '운동/헬스', '기타'],
-      '여가/기타': ['쇼핑', '여행/숙박', '문화/취미', '기타']
-    };
+    (function () {
+      const STORAGE_KEY = "daily_expense_book_v1";
+      const ALARM_KEY = "daily_expense_alarm_v1";
 
-    const $ = (id) => document.getElementById(id);
-    const todayStr = () => new Date().toISOString().slice(0, 10);
-    const fmtWon = (n) => Number(n || 0).toLocaleString('ko-KR') + '원';
-
-    function extractEntriesFromValue(val) {
-      if (Array.isArray(val)) return val;
-      if (val && typeof val === 'object') {
-        if (Array.isArray(val.entries)) return val.entries;
-        if (Array.isArray(val.items)) return val.items;
-        if (Array.isArray(val.data)) return val.data;
-      }
-      return null;
-    }
-
-    function detectStorageKey() {
-      for (const k of LEGACY_KEYS) {
-        try {
-          const raw = localStorage.getItem(k);
-          if (!raw) continue;
-          const entries = extractEntriesFromValue(JSON.parse(raw));
-          if (entries && entries.length > 0) return k;
-        } catch {}
-      }
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (!k || LEGACY_KEYS.includes(k)) continue;
-        try {
-          const entries = extractEntriesFromValue(JSON.parse(localStorage.getItem(k)));
-          if (entries && entries.length > 0 && entries.some(e => e && ('amount' in e || 'price' in e) && ('date' in e || 'createdAt' in e))) {
-            return k;
-          }
-        } catch {}
-      }
-      return STORAGE_KEY;
-    }
-
-    let activeStorageKey = detectStorageKey();
-
-    function loadEntries() {
-      try {
-        const raw = localStorage.getItem(activeStorageKey);
-        const parsed = raw ? JSON.parse(raw) : [];
-        return extractEntriesFromValue(parsed) || [];
-      } catch {
-        return [];
-      }
-    }
-    function saveEntries(list) {
-      localStorage.setItem(activeStorageKey, JSON.stringify(list));
-    }
-
-    function guessCategory(merchant = '') {
-      const m = merchant.toLowerCase();
-      if (/마트|이마트|쿠팡|배민|우아한형제들|샤브|칼국수|다이소|프레시|카페|커피|식당|푸드|치킨|편의점|코리아세븐/.test(m)) return '식비';
-      if (/관리비|코웨이|통신|lg u\+|아파트|세금|지자체|휴대폰알림|복지포탈/.test(m)) return '주거/생활';
-      if (/주유|버스|지하철|이즐|교통|하이패스|주차|택시/.test(m)) return '교통/차량';
-      if (/병원|의원|약국|치과|헬스|피트니스/.test(m)) return '건강/운동';
-      return '여가/기타';
-    }
-
-    function guessSubcategory(merchant = '', category = '여가/기타') {
-      const m = merchant.toLowerCase();
-      const list = SUBCATEGORIES[category] || ['기타'];
-      if (category === '식비') {
-        if (/이마트|쿠팡|프레시|마트/.test(m)) return '마트/장보기';
-        if (/배민|우아한형제들|샤브|칼국수|식당|치킨/.test(m)) return '외식/배달';
-        if (/카페|커피/.test(m)) return '카페/디저트';
-        if (/코리아세븐|편의점/.test(m)) return '편의점';
-      } else if (category === '주거/생활') {
-        if (/관리비|코웨이|통신|lg u\+|휴대폰알림|복지포탈/.test(m)) return '관리비/공과금';
-        if (/세금|지자체/.test(m)) return '세금/보험';
-        if (/다이소/.test(m)) return '생활용품';
-      } else if (category === '교통/차량') {
-        if (/주유/.test(m)) return '주유/충전';
-        if (/버스|지하철|이즐/.test(m)) return '대중교통';
-      } else if (category === '건강/운동') {
-        if (/병원|의원|약국|치과/.test(m)) return '병원/약국';
-        if (/헬스|피트니스/.test(m)) return '운동/헬스';
-      }
-      return list[0];
-    }
-
-    function populateSubcatSelect(selectEl, category, selectedValue = '') {
-      const list = SUBCATEGORIES[category] || ['기타'];
-      const val = list.includes(selectedValue) ? selectedValue : list[0];
-      selectEl.innerHTML = list.map(s => `<option value="${s}" ${s === val ? 'selected' : ''}>${s}</option>`).join('');
-      return val;
-    }
-
-    function initSelectors() {
-      $('inpCat').innerHTML = CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('');
-      populateSubcatSelect($('inpSubcat'), '식비');
-      $('inpCat').value = '식비';
-      $('inpCat').addEventListener('change', () => {
-        populateSubcatSelect($('inpSubcat'), $('inpCat').value);
-      });
-      $('inpDate').value = todayStr();
-      $('filterMonth').value = todayStr().slice(0, 7);
-      $('filterMonth').addEventListener('change', renderLedger);
-      $('filterTravel').addEventListener('change', renderLedger);
-    }
-
-    function renderLedger() {
-      const entries = loadEntries();
-      const month = $('filterMonth').value;
-      const travelFilter = $('filterTravel').value;
-
-      const filtered = entries.filter(e => {
-        if (month && !String(e.date || '').startsWith(month)) return false;
-        if (travelFilter === 'general' && e.travel) return false;
-        if (travelFilter === 'travel' && !e.travel) return false;
-        return true;
-      }).sort((a, b) => (b.date || '').localeCompare(a.date || '') || String(b.id || '').localeCompare(String(a.id || '')));
-
-      const sumAll = filtered.reduce((s, e) => s + Number(e.amount || 0), 0);
-      const sumTravel = filtered.filter(e => e.travel).reduce((s, e) => s + Number(e.amount || 0), 0);
-      const sumGeneral = sumAll - sumTravel;
-
-      $('sumMonth').textContent = fmtWon(sumAll);
-      $('sumGeneral').textContent = fmtWon(sumGeneral);
-      $('sumTravel').textContent = fmtWon(sumTravel);
-      $('cntItems').textContent = `${filtered.length}건`;
-
-      if (!filtered.length) {
-        $('ledgerList').innerHTML = '<div class="muted">표시할 지출 내역이 없습니다.</div>';
-        return;
-      }
-
-      $('ledgerList').innerHTML = filtered.map(e => `
-        <div class="entry">
-          <div>
-            <div>
-              <strong>${e.memo || '(메모 없음)'}</strong>
-              <span class="badge b-dup">${e.category || '여가/기타'}</span>
-              ${e.subcat ? `<span class="badge b-dup">${e.subcat}</span>` : ''}
-              ${e.travel ? `<span class="badge b-new">✈️ 여행</span>` : ''}
-            </div>
-            <div class="muted">${e.date}</div>
-          </div>
-          <div class="row">
-            <strong>${fmtWon(e.amount)}</strong>
-            <button type="button" class="danger" onclick="deleteEntry('${e.id}')">삭제</button>
-          </div>
-        </div>
-      `).join('');
-    }
-
-    window.deleteEntry = function(id) {
-      const next = loadEntries().filter(e => String(e.id) !== String(id));
-      saveEntries(next);
-      renderLedger();
-    };
-
-    $('expenseForm').addEventListener('submit', (ev) => {
-      ev.preventDefault();
-      const entries = loadEntries();
-      entries.push({
-        id: Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-        date: $('inpDate').value,
-        category: $('inpCat').value,
-        subcat: $('inpSubcat').value,
-        amount: Number($('inpAmount').value),
-        memo: $('inpMemo').value.trim(),
-        travel: $('inpTravel').checked
-      });
-      saveEntries(entries);
-      $('inpAmount').value = '';
-      $('inpMemo').value = '';
-      renderLedger();
-    });
-
-    $('btnExportJson').addEventListener('click', () => {
-      const blob = new Blob([JSON.stringify(loadEntries(), null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `account-book-${todayStr()}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-    });
-
-    $('importJsonFile').addEventListener('change', async (ev) => {
-      const file = ev.target.files?.[0];
-      if (!file) return;
-      try {
-        const parsed = JSON.parse(await file.text());
-        const entries = extractEntriesFromValue(parsed);
-        if (!entries) throw new Error('배열 형식 아님');
-        saveEntries(entries);
-        renderLedger();
-      } catch {
-        alert('올바른 JSON 백업 파일이 아닙니다.');
-      }
-      ev.target.value = '';
-    });
-
-    // --- OCR & 5개 카드사 파서 ---
-    let parsedCandidates = [];
-
-    function normalizeYear(yyOrYyyy) {
-      const s = String(yyOrYyyy);
-      return s.length === 2 ? '20' + s : s;
-    }
-
-    function parseCardText(rawText, hint = 'auto') {
-      const lines = rawText
-        .split(/\r?\n/)
-        .map(l => l.replace(/\s+/g, ' ').trim())
-        .filter(Boolean);
-
-      const defaultYear = ($('filterMonth').value || todayStr().slice(0, 7)).slice(0, 4);
-      let currentDate = null;
-      const items = [];
-
-      for (let i = 0; i < lines.length; i++) {
-        const line = lines[i];
-
-        const headerMatch = line.match(/^(\d{1,2})\s*월\s*(\d{1,2})\s*일/);
-        if (headerMatch) {
-          currentDate = `${defaultYear}-${headerMatch[1].padStart(2, '0')}-${headerMatch[2].padStart(2, '0')}`;
-          continue;
+      const CATEGORY_GROUPS = [
+        {
+          id: "food",
+          name: "식비",
+          icon: "🍽️",
+          items: ["장보기/식재료", "외식/배달", "카페/간식", "식비 - 기타"]
+        },
+        {
+          id: "living",
+          name: "주거/생활",
+          icon: "🏠",
+          items: ["생활용품", "공과금/관리비", "보험/세금", "가전/인테리어", "주거/생활 - 기타"]
+        },
+        {
+          id: "fashion",
+          name: "패션/미용",
+          icon: "👗",
+          items: ["의류/신발/악세서리", "미용/화장품", "패션/미용 - 기타"]
+        },
+        {
+          id: "transport",
+          name: "교통/차량",
+          icon: "🚗",
+          items: ["대중교통", "주유/충전", "주차/통행료/정비", "교통/차량 - 기타"]
+        },
+        {
+          id: "health",
+          name: "건강/운동",
+          icon: "💊",
+          items: ["병원/약국", "운동/헬스", "건강/운동 - 기타"]
+        },
+        {
+          id: "leisure",
+          name: "여가/기타",
+          icon: "🎨",
+          items: ["문화/취미", "경조사", "여가/기타 - 기타"]
         }
+      ];
 
-        const fullDateMatch = line.match(/\b(20\d{2}|\d{2})[.\-/](\d{1,2})[.\-/](\d{1,2})\b/);
-        let lineDate = currentDate;
-        if (fullDateMatch) {
-          lineDate = `${normalizeYear(fullDateMatch[1])}-${fullDateMatch[2].padStart(2, '0')}-${fullDateMatch[3].padStart(2, '0')}`;
-          currentDate = lineDate;
+      function findGroupByCategory(category, fallbackGroupId) {
+        if (fallbackGroupId) {
+          const matched = CATEGORY_GROUPS.find(g => g.id === fallbackGroupId);
+          if (matched && matched.items.includes(category)) return matched;
         }
-
-        const amtMatch = line.match(/([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{3,})\s*원/);
-        if (!amtMatch) continue;
-
-        const amount = Number(amtMatch[1].replace(/,/g, ''));
-        if (!amount || amount < 50) continue;
-
-        const contextWindow = [lines[i - 2], lines[i - 1], line, lines[i + 1], lines[i + 2]]
-          .filter(Boolean).join(' ');
-
-        const isCanceled = /매입취소|취소|승인취소/.test(contextWindow);
-
-        let merchant = line.replace(amtMatch[0], '').replace(/전표매입|매입취소|일시불|국내일시불/g, '').trim();
-        if (!merchant || merchant.length < 2) {
-          for (let k = i - 1; k >= Math.max(0, i - 3); k--) {
-            const cand = lines[k];
-            if (!cand) continue;
-            if (/^\d{1,2}\s*월\s*\d{1,2}\s*일/.test(cand)) continue;
-            if (/^\d{1,2}:\d{2}/.test(cand)) continue;
-            if (/일시불|할부|신용|본인|할인|포인트|카드\(/.test(cand)) continue;
-            if (/^[0-9,\s]+원?$/.test(cand)) continue;
-            merchant = cand;
-            break;
+        for (const group of CATEGORY_GROUPS) {
+          if (group.items.includes(category)) {
+            return group;
           }
         }
+        return CATEGORY_GROUPS[CATEGORY_GROUPS.length - 1];
+      }
 
-        const cat = guessCategory(merchant);
-        const subcat = guessSubcategory(merchant, cat);
+      function getTodayStr() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, "0");
+        const d = String(now.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      }
 
-        items.push({
-          tempId: 'c_' + i + '_' + Math.random().toString(36).slice(2, 6),
-          cardHint: hint,
-          date: lineDate || `${defaultYear}-01-01`,
-          amount,
-          merchant: merchant || '카드이용내역',
-          category: cat,
-          subcat,
-          travel: false,
-          canceled: isCanceled,
-          status: 'new',
-          reason: '',
-          checked: false
+      let expenses = [];
+      let currentYear;
+      let currentMonth;
+      const expandedGroups = new Set();
+
+      function loadExpenses() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          expenses = raw ? JSON.parse(raw) : [];
+          if (!Array.isArray(expenses)) expenses = [];
+        } catch (e) {
+          expenses = [];
+        }
+      }
+
+      function saveExpenses() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(expenses));
+      }
+
+      function formatWon(num) {
+        return Math.round(num).toLocaleString("ko-KR") + "원";
+      }
+
+      function initSelectors() {
+        const categoryInput = document.getElementById("categoryInput");
+        const filterGroupSelect = document.getElementById("filterGroupSelect");
+
+        categoryInput.innerHTML = "";
+        filterGroupSelect.innerHTML = '<option value="ALL">전체 대분류</option>';
+
+        CATEGORY_GROUPS.forEach(group => {
+          const optgroup = document.createElement("optgroup");
+          optgroup.label = `${group.icon} ${group.name}`;
+          group.items.forEach(item => {
+            const opt = document.createElement("option");
+            opt.value = `${group.id}::${item}`;
+            opt.dataset.groupId = group.id;
+            opt.dataset.itemName = item;
+            opt.textContent = item;
+            optgroup.appendChild(opt);
+          });
+          categoryInput.appendChild(optgroup);
+
+          const filterOpt = document.createElement("option");
+          filterOpt.value = group.id;
+          filterOpt.textContent = `${group.icon} ${group.name}`;
+          filterGroupSelect.appendChild(filterOpt);
         });
       }
 
-      return classifyAgainstExisting(items);
-    }
-
-    function classifyAgainstExisting(items) {
-      const existing = loadEntries();
-      const existingCountMap = new Map();
-      for (const e of existing) {
-        const key = `${e.date}__${Number(e.amount)}`;
-        existingCountMap.set(key, (existingCountMap.get(key) || 0) + 1);
+      function getSelectedCategoryInfo() {
+        const sel = document.getElementById("categoryInput");
+        const opt = sel.options[sel.selectedIndex];
+        return {
+          groupId: opt ? opt.dataset.groupId : "food",
+          category: opt ? opt.dataset.itemName : sel.value
+        };
       }
 
-      const batchCountMap = new Map();
-      for (const it of items) {
-        const key = `${it.date}__${Number(it.amount)}`;
-        batchCountMap.set(key, (batchCountMap.get(key) || 0) + 1);
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
       }
 
-      const batchSeenMap = new Map();
+      function render() {
+        const monthKey = `${currentYear}-${String(currentMonth).padStart(2, "0")}`;
+        document.getElementById("monthLabel").textContent = `${currentYear}년 ${currentMonth}월`;
 
-      return items.map(it => {
-        const key = `${it.date}__${Number(it.amount)}`;
-        const exCnt = existingCountMap.get(key) || 0;
-        const batchCnt = batchCountMap.get(key) || 0;
-        const seenIdx = (batchSeenMap.get(key) || 0) + 1;
-        batchSeenMap.set(key, seenIdx);
+        const monthExpenses = expenses.filter(item => item.date && item.date.startsWith(monthKey));
 
-        if (it.canceled) {
-          return { ...it, status: 'cancel', reason: '취소 의심(체크 해제)', checked: false };
+        let total = 0;
+        let travel = 0;
+        const groupTotals = {};
+        const itemTotals = {};
+
+        CATEGORY_GROUPS.forEach(g => {
+          groupTotals[g.id] = 0;
+          itemTotals[g.id] = {};
+          g.items.forEach(it => {
+            itemTotals[g.id][it] = 0;
+          });
+        });
+
+        monthExpenses.forEach(item => {
+          const amt = Number(item.amount) || 0;
+          total += amt;
+          if (item.isTravel) {
+            travel += amt;
+          }
+          const grp = findGroupByCategory(item.category, item.groupId);
+          groupTotals[grp.id] = (groupTotals[grp.id] || 0) + amt;
+
+          if (!Object.prototype.hasOwnProperty.call(itemTotals[grp.id], item.category)) {
+            itemTotals[grp.id][item.category] = 0;
+          }
+          itemTotals[grp.id][item.category] += amt;
+        });
+
+        const normal = total - travel;
+        const now = new Date();
+        let daysPassed = new Date(currentYear, currentMonth, 0).getDate();
+        if (now.getFullYear() === currentYear && now.getMonth() + 1 === currentMonth) {
+          daysPassed = Math.max(1, now.getDate());
         }
-        if (exCnt > 0 && batchCnt > 1) {
-          return { ...it, status: 'review', reason: `검토목록(기존 ${exCnt}건 / 캡처 ${batchCnt}건)`, checked: false };
+        const avg = total > 0 ? Math.round(total / daysPassed) : 0;
+
+        document.getElementById("totalSpend").textContent = formatWon(total);
+        document.getElementById("avgSpend").textContent = formatWon(avg);
+        document.getElementById("normalSpend").textContent = formatWon(normal);
+        document.getElementById("travelSpend").textContent = formatWon(travel);
+
+        const groupSummaryList = document.getElementById("groupSummaryList");
+        groupSummaryList.innerHTML = "";
+
+        CATEGORY_GROUPS.forEach(group => {
+          const val = groupTotals[group.id] || 0;
+          const pct = total > 0 ? Math.min(100, Math.round((val / total) * 100)) : 0;
+          const isOpen = expandedGroups.has(group.id);
+
+          const wrapper = document.createElement("div");
+          wrapper.className = `group-wrapper${isOpen ? " open" : ""}`;
+
+          const row = document.createElement("div");
+          row.className = "group-item";
+          row.dataset.groupId = group.id;
+          row.innerHTML = `
+            <div class="group-name"><span class="arrow-icon">${isOpen ? "▾" : "▸"}</span>${group.icon} ${group.name}</div>
+            <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+            <div class="group-amount">${formatWon(val)}</div>
+          `;
+          wrapper.appendChild(row);
+
+          if (isOpen) {
+            const panel = document.createElement("div");
+            panel.className = "sub-item-panel";
+
+            const allItemKeys = Array.from(
+              new Set([...group.items, ...Object.keys(itemTotals[group.id] || {})])
+            );
+
+            allItemKeys.forEach(subName => {
+              const subAmt = (itemTotals[group.id] && itemTotals[group.id][subName]) || 0;
+              const subRow = document.createElement("div");
+              subRow.className = "sub-item-row";
+              subRow.innerHTML = `
+                <span>${escapeHtml(subName)}</span>
+                <span class="sub-item-amt">${formatWon(subAmt)}</span>
+              `;
+              panel.appendChild(subRow);
+            });
+
+            wrapper.appendChild(panel);
+          }
+
+          groupSummaryList.appendChild(wrapper);
+        });
+
+        const filterGroup = document.getElementById("filterGroupSelect").value;
+        const keyword = document.getElementById("searchMemoInput").value.trim().toLowerCase();
+
+        const filtered = monthExpenses
+          .filter(item => {
+            const grp = findGroupByCategory(item.category, item.groupId);
+            if (filterGroup !== "ALL" && grp.id !== filterGroup) return false;
+            if (keyword) {
+              const hay = `${grp.name} ${item.category} ${item.memo || ""}`.toLowerCase();
+              if (!hay.includes(keyword)) return false;
+            }
+            return true;
+          })
+          .sort((a, b) => (b.date.localeCompare(a.date) || (b.createdAt || 0) - (a.createdAt || 0)));
+
+        const listContainer = document.getElementById("expenseListContainer");
+        if (filtered.length === 0) {
+          listContainer.innerHTML = '<div class="empty-state">표시할 지출 내역이 없습니다.</div>';
+          return;
         }
-        if (seenIdx <= exCnt) {
-          return { ...it, status: 'dup', reason: '기존 내역 일치(건너뜀)', checked: false };
-        }
-        return { ...it, status: 'new', reason: '신규 누락 건', checked: true };
-      });
-    }
 
-    function renderPreview() {
-      const counts = {
-        new: parsedCandidates.filter(x => x.status === 'new').length,
-        review: parsedCandidates.filter(x => x.status === 'review').length,
-        dup: parsedCandidates.filter(x => x.status === 'dup').length,
-        cancel: parsedCandidates.filter(x => x.status === 'cancel').length
-      };
+        const byDate = {};
+        filtered.forEach(item => {
+          if (!byDate[item.date]) byDate[item.date] = [];
+          byDate[item.date].push(item);
+        });
 
-      $('summaryBadges').innerHTML = `
-        <span class="badge b-new">신규 ${counts.new}</span>
-        <span class="badge b-review">검토목록 ${counts.review}</span>
-        <span class="badge b-dup">중복 ${counts.dup}</span>
-        <span class="badge b-cancel">취소 ${counts.cancel}</span>
-      `;
+        const weekNames = ["일", "월", "화", "수", "목", "금", "토"];
+        listContainer.innerHTML = "";
 
-      if (!parsedCandidates.length) {
-        $('previewList').innerHTML = '<div class="muted">추출된 항목이 없습니다. 아래 원문에서 직접 수정 후 [원문으로 다시 파싱]을 눌러보세요.</div>';
-        return;
-      }
+        Object.keys(byDate)
+          .sort((a, b) => b.localeCompare(a))
+          .forEach(dateStr => {
+            const items = byDate[dateStr];
+            const daySum = items.reduce((acc, cur) => acc + (Number(cur.amount) || 0), 0);
+            const dObj = new Date(dateStr + "T00:00:00");
+            const dayLabel = `${Number(dateStr.slice(5, 7))}월 ${Number(dateStr.slice(8, 10))}일 (${weekNames[dObj.getDay()]})`;
 
-      $('previewList').innerHTML = parsedCandidates.map((it, idx) => {
-        const badgeCls = it.status === 'new' ? 'b-new' : it.status === 'review' ? 'b-review' : it.status === 'cancel' ? 'b-cancel' : 'b-dup';
-        const subList = SUBCATEGORIES[it.category] || ['기타'];
-        return `
-          <div class="preview-item ${it.status}">
-            <input type="checkbox" ${it.checked ? 'checked' : ''} onchange="toggleCandidate(${idx}, this.checked)" />
-            <div>
-              <div class="row" style="justify-content: space-between;">
-                <strong>${it.merchant}</strong>
-                <span class="badge ${badgeCls}">${it.reason}</span>
-              </div>
-              <div class="preview-controls">
-                <input type="date" value="${it.date}" onchange="updateCandidate(${idx}, 'date', this.value)" />
-                <input type="number" value="${it.amount}" style="width:120px" onchange="updateCandidate(${idx}, 'amount', Number(this.value))" />
-                <div class="cat-stack">
-                  <select onchange="updateCandidate(${idx}, 'category', this.value)">
-                    ${CATEGORIES.map(c => `<option value="${c}" ${it.category === c ? 'selected' : ''}>${c}</option>`).join('')}
-                  </select>
-                  <select onchange="updateCandidate(${idx}, 'subcat', this.value)">
-                    ${subList.map(s => `<option value="${s}" ${it.subcat === s ? 'selected' : ''}>${s}</option>`).join('')}
-                  </select>
+            const block = document.createElement("div");
+            block.className = "day-block";
+
+            const header = document.createElement("div");
+            header.className = "day-header";
+            header.innerHTML = `<span>${dayLabel}</span><span>${formatWon(daySum)}</span>`;
+            block.appendChild(header);
+
+            items.forEach(item => {
+              const grp = findGroupByCategory(item.category, item.groupId);
+              const isTravel = Boolean(item.isTravel);
+              const row = document.createElement("div");
+              row.className = "expense-item";
+              row.innerHTML = `
+                <div class="expense-left">
+                  <div class="expense-cat-row">
+                    <span class="badge">${grp.icon} ${grp.name} · ${item.category}</span>
+                    ${isTravel ? '<span class="badge travel">✈️ 여행</span>' : ""}
+                  </div>
+                  <div class="expense-memo">${escapeHtml(item.memo || item.category)}</div>
                 </div>
-                <input type="text" value="${it.merchant}" placeholder="메모" onchange="updateCandidate(${idx}, 'merchant', this.value)" />
-                <label class="row"><input type="checkbox" ${it.travel ? 'checked' : ''} onchange="updateCandidate(${idx}, 'travel', this.checked)" /> 여행</label>
-              </div>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
+                <div class="expense-right">
+                  <span class="expense-amount">${formatWon(item.amount)}</span>
+                  <button type="button" class="del-btn" data-id="${item.id}" title="삭제">✕</button>
+                </div>
+              `;
+              block.appendChild(row);
+            });
 
-    window.toggleCandidate = (idx, v) => { parsedCandidates[idx].checked = v; };
-    window.updateCandidate = (idx, k, v) => {
-      parsedCandidates[idx][k] = v;
-      if (k === 'category') {
-        parsedCandidates[idx].subcat = (SUBCATEGORIES[v] || ['기타'])[0];
-        renderPreview();
+            listContainer.appendChild(block);
+          });
       }
-    };
 
-    $('ocrFiles').addEventListener('change', async (ev) => {
-      const files = Array.from(ev.target.files || []);
-      if (!files.length) return;
+      function downloadFile(content, filename, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
 
-      $('ocrModal').classList.add('open');
-      $('ocrRawText').value = '';
-      $('ocrProgress').style.width = '5%';
-      $('ocrStatus').textContent = `OCR 준비 중 (${files.length}장)...`;
+      function setupEvents() {
+        const today = getTodayStr();
+        const dateInput = document.getElementById("dateInput");
+        dateInput.value = today;
 
-      let combined = '';
-      for (let i = 0; i < files.length; i++) {
-        $('ocrStatus').textContent = `인식 중 (${i + 1}/${files.length})...`;
-        const res = await Tesseract.recognize(files[i], 'kor+eng', {
-          logger: (m) => {
-            if (m.status === 'recognizing text' && typeof m.progress === 'number') {
-              const pct = Math.round(((i + m.progress) / files.length) * 100);
-              $('ocrProgress').style.width = pct + '%';
+        const [y, m] = today.split("-").map(Number);
+        currentYear = y;
+        currentMonth = m;
+
+        document.getElementById("groupSummaryList").addEventListener("click", e => {
+          const itemEl = e.target.closest(".group-item");
+          if (!itemEl) return;
+          if (window.getSelection) {
+            const sel = window.getSelection();
+            if (sel && sel.removeAllRanges) sel.removeAllRanges();
+          }
+          const gid = itemEl.dataset.groupId;
+          if (!gid) return;
+          if (expandedGroups.has(gid)) {
+            expandedGroups.delete(gid);
+          } else {
+            expandedGroups.add(gid);
+          }
+          render();
+        });
+
+        document.getElementById("prevMonthBtn").addEventListener("click", () => {
+          currentMonth -= 1;
+          if (currentMonth < 1) {
+            currentMonth = 12;
+            currentYear -= 1;
+          }
+          expandedGroups.clear();
+          render();
+        });
+
+        document.getElementById("nextMonthBtn").addEventListener("click", () => {
+          currentMonth += 1;
+          if (currentMonth > 12) {
+            currentMonth = 1;
+            currentYear += 1;
+          }
+          expandedGroups.clear();
+          render();
+        });
+
+        document.querySelectorAll(".chip-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const addVal = Number(btn.dataset.add) || 0;
+            const amountInput = document.getElementById("amountInput");
+            const cur = Number(amountInput.value) || 0;
+            amountInput.value = cur + addVal;
+          });
+        });
+
+        document.getElementById("expenseForm").addEventListener("submit", e => {
+          e.preventDefault();
+          const date = document.getElementById("dateInput").value;
+          const { groupId, category } = getSelectedCategoryInfo();
+          const amount = Number(document.getElementById("amountInput").value);
+          const memo = document.getElementById("memoInput").value.trim();
+          const isTravel = document.getElementById("isTravelInput").checked;
+
+          if (!date || !category || !amount || amount <= 0) return;
+
+          expenses.push({
+            id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+            date,
+            groupId,
+            category,
+            amount,
+            memo,
+            isTravel,
+            createdAt: Date.now()
+          });
+
+          saveExpenses();
+
+          const [ny, nm] = date.split("-").map(Number);
+          currentYear = ny;
+          currentMonth = nm;
+
+          document.getElementById("amountInput").value = "";
+          document.getElementById("memoInput").value = "";
+          document.getElementById("isTravelInput").checked = false;
+
+          render();
+        });
+
+        document.getElementById("expenseListContainer").addEventListener("click", e => {
+          const delBtn = e.target.closest(".del-btn");
+          if (!delBtn) return;
+          const id = delBtn.dataset.id;
+          if (confirm("이 지출 내역을 삭제할까요?")) {
+            expenses = expenses.filter(item => item.id !== id);
+            saveExpenses();
+            render();
+          }
+        });
+
+        document.getElementById("filterGroupSelect").addEventListener("change", render);
+        document.getElementById("searchMemoInput").addEventListener("input", render);
+
+        document.getElementById("exportCsvBtn").addEventListener("click", () => {
+          const header = ["날짜", "대분류", "카테고리", "금액", "메모", "여행여부"];
+          const rows = expenses
+            .slice()
+            .sort((a, b) => a.date.localeCompare(b.date))
+            .map(item => {
+              const grp = findGroupByCategory(item.category, item.groupId);
+              return [
+                item.date,
+                grp.name,
+                item.category,
+                item.amount,
+                `"${String(item.memo || "").replace(/"/g, '""')}"`,
+                item.isTravel ? "Y" : "N"
+              ].join(",");
+            });
+          const csv = "\uFEFF" + [header.join(","), ...rows].join("\n");
+          downloadFile(csv, `가계부_내역_${getTodayStr()}.csv`, "text/csv;charset=utf-8;");
+        });
+
+        document.getElementById("exportJsonBtn").addEventListener("click", () => {
+          const json = JSON.stringify(expenses, null, 2);
+          downloadFile(json, `가계부_백업_${getTodayStr()}.json`, "application/json");
+        });
+
+        const importFileInput = document.getElementById("importFileInput");
+        document.getElementById("importJsonBtn").addEventListener("click", () => {
+          importFileInput.click();
+        });
+
+        importFileInput.addEventListener("change", e => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = ev => {
+            try {
+              const parsed = JSON.parse(ev.target.result);
+              if (!Array.isArray(parsed)) throw new Error("형식 오류");
+              if (confirm(`총 ${parsed.length}건의 내역을 불러올까요? (기존 내역과 합쳐집니다)`)) {
+                const existingIds = new Set(expenses.map(x => x.id));
+                parsed.forEach(item => {
+                  if (item && item.date && item.amount && !existingIds.has(item.id)) {
+                    expenses.push(item);
+                  }
+                });
+                saveExpenses();
+                render();
+                alert("백업 데이터를 불러왔습니다.");
+              }
+            } catch (err) {
+              alert("올바른 가계부 백업(JSON) 파일이 아닙니다.");
+            }
+            importFileInput.value = "";
+          };
+          reader.readAsText(file);
+        });
+
+        const alarmEnabled = document.getElementById("alarmEnabled");
+        const alarmTime = document.getElementById("alarmTime");
+        const alarmHint = document.getElementById("alarmHint");
+
+        try {
+          const savedAlarm = JSON.parse(localStorage.getItem(ALARM_KEY) || "{}");
+          if (savedAlarm.enabled) alarmEnabled.checked = true;
+          if (savedAlarm.time) alarmTime.value = savedAlarm.time;
+        } catch (e) {}
+
+        function updateAlarmHint() {
+          localStorage.setItem(
+            ALARM_KEY,
+            JSON.stringify({ enabled: alarmEnabled.checked, time: alarmTime.value })
+          );
+          if (alarmEnabled.checked) {
+            alarmHint.textContent = `매일 ${alarmTime.options[alarmTime.selectedIndex].text}에 지출 기록 알림이 설정되어 있습니다.`;
+          } else {
+            alarmHint.textContent = "매일 알림이 꺼져 있습니다. 스위치를 켜고 시간을 선택해 보세요.";
+          }
+        }
+
+        alarmEnabled.addEventListener("change", async () => {
+          if (alarmEnabled.checked && "Notification" in window && Notification.permission === "default") {
+            await Notification.requestPermission();
+          }
+          updateAlarmHint();
+        });
+
+        alarmTime.addEventListener("change", updateAlarmHint);
+
+        document.getElementById("testAlarmBtn").addEventListener("click", async () => {
+          if ("Notification" in window) {
+            if (Notification.permission === "default") {
+              await Notification.requestPermission();
+            }
+            if (Notification.permission === "granted") {
+              new Notification("📒 일별 지출 가계부", {
+                body: "오늘 지출한 내역을 가계부에 기록해 보세요!"
+              });
+              return;
             }
           }
+          alert("📒 오늘 지출한 내역을 가계부에 기록해 보세요!");
         });
-        combined += `\n--- 이미지 ${i + 1} ---\n` + (res.data.text || '');
+
+        updateAlarmHint();
       }
 
-      $('ocrRawText').value = combined.trim();
-      $('ocrProgress').style.width = '100%';
-      $('ocrStatus').textContent = '인식 완료 — 미리보기에서 확인하세요.';
-      parsedCandidates = parseCardText(combined, $('cardHint').value);
-      renderPreview();
-      ev.target.value = '';
-    });
-
-    $('btnReparse').addEventListener('click', () => {
-      parsedCandidates = parseCardText($('ocrRawText').value, $('cardHint').value);
-      renderPreview();
-    });
-
-    $('btnCheckNewOnly').addEventListener('click', () => {
-      parsedCandidates = parsedCandidates.map(it => ({ ...it, checked: it.status === 'new' }));
-      renderPreview();
-    });
-
-    $('btnApplySelected').addEventListener('click', () => {
-      const selected = parsedCandidates.filter(it => it.checked);
-      if (!selected.length) return;
-
-      const entries = loadEntries();
-      for (const it of selected) {
-        entries.push({
-          id: Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-          date: it.date,
-          category: it.category || '여가/기타',
-          subcat: it.subcat || '',
-          amount: Number(it.amount),
-          memo: it.merchant,
-          travel: Boolean(it.travel)
-        });
-      }
-      saveEntries(entries);
-      renderLedger();
-      $('ocrModal').classList.remove('open');
-    });
-
-    $('btnCloseModal').addEventListener('click', () => $('ocrModal').classList.remove('open'));
-
-    initSelectors();
-    renderLedger();
+      initSelectors();
+      loadExpenses();
+      setupEvents();
+      render();
+    })();
   </script>
 </body>
 </html>
