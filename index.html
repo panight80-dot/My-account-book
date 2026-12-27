@@ -1342,14 +1342,29 @@
         currentMonth = m;
 
         const ocrPanel = document.getElementById("ocrPanel");
+        const ocrFileInput = document.getElementById("ocrFileInput");
+
+        function resetOcrPanel() {
+          ocrCandidates = [];
+          document.getElementById("ocrCandidateList").innerHTML = "";
+          document.getElementById("ocrCounts").innerHTML = "";
+          document.getElementById("ocrRawText").value = "";
+          document.getElementById("ocrProgressFill").style.width = "0%";
+          document.getElementById("ocrStatus").textContent = "캡처 이미지를 선택하면 여러 건을 추출해 비교합니다.";
+          ocrFileInput.value = "";
+        }
+
         document.getElementById("toggleOcrBtn").addEventListener("click", () => {
-          ocrPanel.classList.toggle("open");
-        });
-        document.getElementById("closeOcrBtn").addEventListener("click", () => {
-          ocrPanel.classList.remove("open");
+          const willOpen = !ocrPanel.classList.contains("open");
+          ocrPanel.classList.toggle("open", willOpen);
+          if (!willOpen) resetOcrPanel();
         });
 
-        const ocrFileInput = document.getElementById("ocrFileInput");
+        document.getElementById("closeOcrBtn").addEventListener("click", () => {
+          ocrPanel.classList.remove("open");
+          resetOcrPanel();
+        });
+
         ocrFileInput.addEventListener("change", async e => {
           const files = Array.from(e.target.files || []);
           if (!files.length || typeof Tesseract === "undefined") return;
@@ -1443,8 +1458,7 @@
             currentMonth = nm;
           }
 
-          ocrCandidates = [];
-          renderOcrCandidates();
+          resetOcrPanel();
           document.getElementById("ocrStatus").textContent = `${selected.length}건 일괄 저장 완료`;
           render();
         });
