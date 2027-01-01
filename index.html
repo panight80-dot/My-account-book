@@ -1012,35 +1012,31 @@
       }
 
       function classifyOcrItems(items) {
-        const exMap = new Map();
+        const exCountMap = new Map();
         expenses.forEach(e => {
-          const k = `${e.date}__${Number(e.amount)}`;
-          exMap.set(k, (exMap.get(k) || 0) + 1);
+          if (!e || !e.date) return;
+          const key = `${e.date}__${Number(e.amount) || 0}`;
+          exCountMap.set(key, (exCountMap.get(key) || 0) + 1);
         });
-        const batchMap = new Map();
-        items.forEach(it => {
-          const k = `${it.date}__${Number(it.amount)}`;
-          batchMap.set(k, (batchMap.get(k) || 0) + 1);
-        });
-        const seenMap = new Map();
+
+        const batchSeenMap = new Map();
 
         return items.map(it => {
-          const k = `${it.date}__${Number(it.amount)}`;
-          const exCnt = exMap.get(k) || 0;
-          const bCnt = batchMap.get(k) || 0;
-          const seen = (seenMap.get(k) || 0) + 1;
-          seenMap.set(k, seen);
+          const key = `${it.date}__${Number(it.amount) || 0}`;
+          const exCnt = exCountMap.get(key) || 0;
+          const seen = (batchSeenMap.get(key) || 0) + 1;
+          batchSeenMap.set(key, seen);
 
           if (it.canceled) {
             return { ...it, status: "cancel", label: "취소 의심", checked: false };
           }
-          if (exCnt > 0 && bCnt > 1) {
-            return { ...it, status: "review", label: `검토(기존 ${exCnt}/캡처 ${bCnt})`, checked: false };
+          if (exCnt === 0) {
+            return { ...it, status: "new", label: "신규", checked: true };
           }
           if (seen <= exCnt) {
             return { ...it, status: "dup", label: "기존 일치", checked: false };
           }
-          return { ...it, status: "new", label: "신규", checked: true };
+          return { ...it, status: "review", label: `검토(기존 ${exCnt}건)`, checked: false };
         });
       }
 
